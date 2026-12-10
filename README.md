@@ -35,6 +35,6 @@ I kept its scorched control board on my planning table. This repo is the post-mo
 - I start a design by asking **where it will break**, then design around that point first.
 - <!-- TODO: concrete changes, e.g. board mounting, armor, redundancy -->
 
-This habit carried directly into my [VEX drivetrain work](https://github.com/Yruea/vex-2545a-drivetrain) and the [Angosta One](https://github.com/Yruea/EchelisAudio).
+This habit carried directly into my [VEX drivetrain work](https://github.com/Yruea/VEXRobotics) and the [Angosta One](https://github.com/Yruea/EchelisAudio).
 
 <!-- TODO: photo of the scorched control board -->
