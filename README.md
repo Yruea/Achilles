@@ -13,28 +13,36 @@ I kept its scorched control board on my planning table. This repo is the post-mo
 
 | | |
 |---|---|
-| Weight class | 3 lb |
-| Weapon | <!-- TODO --> |
+| Weight class | 3 lb beetleweight |
+| Weapon | Drum spinner, after BattleBots' Minotaur <!-- TODO: drum diameter, material, motor, RPM --> |
 | Drive | <!-- TODO: motors, wheels --> |
-| Electronics | <!-- TODO: receiver, ESCs, battery --> |
-| Frame / armor | <!-- TODO: material --> |
+| Electronics | Custom control PCB, brushed ESCs, hobby radio <!-- TODO: receiver, ESC, battery --> |
+| Frame / armor | One-piece 3D printed chassis, armor from scrapyard metal <!-- TODO: print material, armor alloy --> |
+| Budget | Scrapyard metal and spare wood when the money ran out |
 
 <!-- TODO: wiring diagram or a photo of the open chassis -->
 
 ## The match
 
-<!-- TODO: what happened, in a few sentences. Link the match video if one exists. -->
+It went one round. A rival drum spinner caught Achilles' rear and tore through it: the battery sat at the back edge, and the chassis was a single printed piece, so when it cracked, everything went with it. Through the scuffed polycarbonate wall of the arena I watched it lie in two pieces, smoke coming off where the battery used to be.
+
+<!-- TODO: match video if one exists; confirm the details above -->
 
 ## What broke, and why
 
-<!-- TODO: be specific. Which part failed first? What load did you not design for?
-     Where was the weak point (armor, mounting, wiring, board placement)? -->
+- **The battery had no armor behind it.** It rode at the back edge of the chassis, so one clean rear hit reached it directly.
+- **The chassis was one piece.** A monolithic printed shell means one crack anywhere is the whole structure gone.
+- <!-- TODO: what failed first on the board, and what else did the hit take out? -->
 
 ## What I do differently now
 
 - I start a design by asking **where it will break**, then design around that point first.
-- <!-- TODO: concrete changes, e.g. board mounting, armor, redundancy -->
+- Battery in the center, where there is structure all around it.
+- Island-shaped chassis: sections that fail on their own instead of taking the whole robot with them.
+- Protect the internals; the weapon still has to do damage.
 
 This habit carried directly into my [VEX drivetrain work](https://github.com/Yruea/VEXRobotics) and the [Angosta One](https://github.com/Yruea/AngostaOne).
+
+The CAD and paper plans for the original are gone, so I am reconstructing the design and building the fix-forward version. That work lives in [docs/reconstruction.md](docs/reconstruction.md).
 
 <!-- TODO: photo of the scorched control board -->

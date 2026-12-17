@@ -1,0 +1,42 @@
+# Rebuilding Achilles
+
+The original CAD lived on a family computer and is gone. The paper plans are lost too. This file is the plan to reconstruct the design from memory and physics, then carry the post-mortem fixes into a v2.
+
+## What we know
+
+- 3 lb beetleweight, Texas Combat Cup 2024, knocked out in its first match.
+- Weapon concept: a Minotaur-style drum spinner.
+- A rival drum spinner hit the rear and tore through it; the robot split in two and the battery burned.
+- The battery was mounted at the rear edge of the chassis.
+- The chassis was a single printed piece; one crack was the whole structure.
+- Armor came from scrapyard metal, spare wood covered the rest when the budget ran out.
+- A custom control PCB drove it. The scorched board survived and is on the planning table.
+
+## What is lost
+
+- CAD files (built on a family computer).
+- The paper plans.
+- The exact electronics list and wiring diagram.
+
+## Reference: Minotaur
+
+Minotaur is the heavyweight drum spinner from Brazil's Team RioBotz, built around their earlier Touro Maximus: a boxy, two-wheeled bot with a heavy drum and small feeder forks ("scoops") at the front to feed opponents into the weapon. The drum is the design: as large a fraction of the robot as possible, with everything else wrapped around it. At 3 lb that scales down to a compact drum bot, same shape of idea, beetle-sized numbers.
+
+Sources: [Minotaur on BattleBots.com](https://battlebots.com/robot/minotaur-s2/), [Minotaur on the BattleBots Wiki](https://battlebots.fandom.com/wiki/Minotaur).
+
+## Plan
+
+1. **Pin the v1 spec from memory.** Work through the open questions below with what is remembered; reconstruct what is missing with design math instead of guesses.
+2. **Rebuild the v1 drawing.** Drum sizing (mass, diameter, RPM, stored energy at the beetleweight scale), drivetrain and battery layout, then CAD.
+3. **Design v2 with the post-mortem fixes.** Battery centered with structure all around it, an island-shaped chassis so one crack is not fatal, internals protected, weapon still doing damage.
+4. **Build.**
+
+## Open questions (v1 memory)
+
+- Achilles' own weapon: drum spinner? Diameter, wall thickness, material, motor, and how it was mounted.
+- Drive: motors, wheels, and how the drivetrain was arranged.
+- Electronics: receiver, ESC(s), battery chemistry and capacity.
+- Chassis: what the print was made in, and what the armor plates actually were.
+- What failed first on the control board in the hit.
+- Photos of the bot (before or after), the scorched board, or a match video.
+- What the whole build cost, roughly.
