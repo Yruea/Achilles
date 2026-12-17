@@ -65,6 +65,7 @@ for net, nodes in NETS.items():
 assert all(len(v) == 1 for v in used.values()), "pin on two nets"
 
 for ref, (value, lib, part, pins) in COMPONENTS.items():
+    fp = gennet.FOOTPRINTS.get(ref, "")
     geo, w2, h2 = layout(part, pins)
     X, Y = PLACE[ref]
     top = h2 + 5.08
@@ -72,7 +73,7 @@ for ref, (value, lib, part, pins) in COMPONENTS.items():
         f'    (symbol "Achilles:{part}" (pin_names (offset 0.508)) (in_bom yes) (on_board yes)\n'
         f'      (property "Reference" "{ref[0]}" (at 0 {top + 2.54:.2f} 0) (effects (font (size 1.27 1.27))))\n'
         f'      (property "Value" "{part}" (at 0 {-top - 2.54:.2f} 0) (effects (font (size 1.27 1.27))))\n'
-        f'      (property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))\n'
+        f'      (property "Footprint" "{fp}" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))\n'
         f'      (property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))\n'
         f'      (symbol "{part}_0_1"\n'
         f'        (rectangle (start {-w2:.2f} {h2:.2f}) (end {w2:.2f} {-h2:.2f})'
@@ -152,6 +153,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 fig, ax = plt.subplots(figsize=(16, 20))
 for ref, (value, lib, part, pins) in COMPONENTS.items():
+    fp = gennet.FOOTPRINTS.get(ref, "")
     geo, w2, h2 = layout(part, pins)
     X, Y = PLACE[ref]
     ax.add_patch(plt.Rectangle((X - w2, -(Y + h2)), 2 * w2, 2 * h2,

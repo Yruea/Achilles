@@ -134,6 +134,38 @@ for net, nodes in NETS.items():
         assert key not in used, f"{key} in {net} and {used.get(key)}"
         used[key] = net
 NC = {("J2", "5"), ("J2", "6"), ("U1", "27"), ("U1", "13"), ("U1", "14")}
+
+# KiCad footprint assignment (verified names in the official KiCad footprint
+# libraries, probed from the KiCad GitLab repo, Dec 17).
+HEADER2 = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+FOOTPRINTS = {
+    "U1": "RF_Module:ESP32-S3-WROOM-1",
+    "U2": "Package_SO:HTSSOP-44-1EP_6.1x14mm_P0.635mm_EP5.2x14mm_Mask4.31x8.26mm",
+    "U3": "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm",
+    "U4": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+    "U5": "Package_TO_SOT_SMD:SOT-23-6",
+    "J1": "custom:XT30PW-M board mount (draw before layout)",
+    "J2": "Connector_JST:JST_GH_BM06B-GHS-TBT_1x06-1MP_P1.25mm_Vertical",
+    "J3": HEADER2, "J4": HEADER2, "SW1": HEADER2, "M1": HEADER2, "M2": HEADER2,
+    "J5": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+    "D1": "Diode_SMD:D_SMB",
+    "LED1": "LED_SMD:LED_0603_1608Metric",
+    "L1": "Inductor_SMD:L_Bourns_SRN6045TA",
+    "C1": "Capacitor_SMD:CP_Elec_6.3x7.7",
+    "C2": "Capacitor_SMD:C_1206_3216Metric",
+    "C3": "Capacitor_SMD:C_1206_3216Metric",
+    "C4": "Capacitor_SMD:C_0805_2012Metric",
+    "C5": "Capacitor_SMD:C_0805_2012Metric",
+    "C6": "Capacitor_SMD:C_0603_1608Metric",
+    "C7": "Capacitor_SMD:C_0603_1608Metric",
+    "C8": "Capacitor_SMD:C_0603_1608Metric",
+    "C9": "Capacitor_SMD:C_0603_1608Metric",
+    "C10": "Capacitor_SMD:C_0603_1608Metric",
+    "C11": "Capacitor_SMD:C_0603_1608Metric",
+}
+for _ref in COMPONENTS:
+    if _ref.startswith("R"):
+        FOOTPRINTS.setdefault(_ref, "Resistor_SMD:R_0603_1608Metric")
 for ref, (_, _, _, pins) in COMPONENTS.items():
     for num, name in pins:
         if (ref, num) not in used and (ref, num) not in NC:
