@@ -54,7 +54,5 @@ next commit; the schematic is the first milestone there.
 
 ## Open items
 
-- Transmitter: this package assumes an existing ExpressLRS-capable TX. If none
-  exists, a RadioMaster Pocket ELRS adds roughly $65 to $100 and is not in the
-  BOM cap; decide separately.
+- Transmitter: an ExpressLRS-capable TX is confirmed on hand (Dec 17); nothing extra to buy.
 - Confirm the BotKits motor's stall current against the H-bridge choice.
