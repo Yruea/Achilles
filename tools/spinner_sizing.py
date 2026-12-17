@@ -1,6 +1,7 @@
-"""Drum sizing math for a beetleweight spinner.
+"""Spinner sizing math for a beetleweight weapon: a drum, a saw blade, a
+flywheel. For a saw blade the solid-cylinder bound is the closer model.
 
-Turns drum mass, radius and RPM into stored energy, tip speed and
+Turns weapon mass, radius and RPM into stored energy, tip speed and
 energy density, shown as a range between the two honest bounds for a
 drum's shape: a thin ring (I = m r^2) and a solid cylinder
 (I = 0.5 m r^2). Real drums land between them.
@@ -30,7 +31,7 @@ def main():
     tip = w * r
     tip_mph = tip * MPH_PER_MPS
 
-    print(f"Drum mass           {args.mass_g:8.0f} g")
+    print(f"Weapon mass         {args.mass_g:8.0f} g")
     print(f"Outer radius        {args.radius_mm:8.1f} mm")
     print(f"Speed               {args.rpm:8.0f} RPM  ({w:8.1f} rad/s)")
     print(f"Tip speed           {tip:8.1f} m/s  ({tip_mph:6.1f} mph)")
