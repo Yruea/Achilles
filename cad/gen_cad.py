@@ -137,7 +137,7 @@ plt.tight_layout()
 plt.savefig("cad/out/panels_preview.png", dpi=110)
 print("wrote cad/out/panels_preview.png")
 
-# ---- 3D assembly (rev 0.2) ----
+# ---- 3D assembly (rev 0.3) ----
 from build123d import *
 deck = Pos(0, 0, 9.53 / 2) * Box(150, 130, 9.53)
 rear = Pos(0, 65 + 9.53 / 2, 9.53 + 20) * Box(150, 9.53, 40)
@@ -150,9 +150,11 @@ mplate = Pos(0, -74, 32.5) * Box(60, 4.76, 55)            # motor mount, vertica
 motor = Pos(0, -89, 46) * Rot(X=90) * Cylinder(radius=17, height=34)  # EMAX 2306 placeholder
 blade = Pos(0, -92, 46) * Rot(X=90) * Cylinder(radius=42.5, height=1.5)
 shroud = Pos(0, -92, 93.3) * Box(110, 16, 9.53)           # above the blade plane
+post_h = 88.535 - 9.53
+posts = [Pos(x, -92, 9.53 + post_h / 2) * Box(8, 8, post_h) for x in (-50, 50)]
 asm = Compound(children=[deck, rear, sideL, sideR, wedge] + standoffs +
-               [mplate, motor, blade, shroud])
-export_step(asm, "cad/out/achilles_v3_rev0-2.step")
+               [mplate, motor, blade, shroud] + posts)
+export_step(asm, "cad/out/achilles_v3_rev0-3.step")
 bb = asm.bounding_box()
 print("STEP bbox mm:", bb.size)
-print("wrote cad/out/achilles_v3_rev0-2.step")
+print("wrote cad/out/achilles_v3_rev0-3.step")

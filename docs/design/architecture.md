@@ -49,7 +49,7 @@ flowchart LR
 | weapon | blade (85 mm carbide) | 30 |
 | weapon | shaft, hub, bearings | 40 |
 | weapon | motor (ECO II 2306) | 33 |
-| weapon | mount + shroud | 60 |
+| weapon | mount + shroud | 70 |
 | weapon | ESC + wires | 12 |
 | drive | 2x BotKits 22mm (alu gearbox) | 146 |
 | drive | wheels, skids | 45 |
@@ -62,9 +62,9 @@ flowchart LR
 | skeleton | 6061 standoffs / rails | 60 |
 | electronics | PCB, RX, wiring, connectors | 45 |
 | misc | fasteners, velcro, hardware | 50 |
-| **total** | | **982** |
+| **total** | | **992** |
 
-379 g of margin. Expected to absorb blade growth, a heavier battery, and
+369 g of margin. Expected to absorb blade growth, a heavier battery, and
 hardware surprises; the build target is under 1250 g at weigh-in.
 
 ## Failure-mode table

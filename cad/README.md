@@ -1,4 +1,4 @@
-# CAD · Achilles v3, rev 0.2
+# CAD · Achilles v3, rev 0.3
 
 Regenerate everything with `python3 cad/gen_cad.py` (needs `ezdxf` and
 `build123d`). Units are millimeters.
@@ -18,11 +18,11 @@ The wedge is cut flat and mounted at the wedge angle, not bent.
 
 ## Rev 0.2 status
 
-- Deck, rear wall, side rails, AR500 wedge, plus rev 0.2's weapon motor mount
+- Deck, rear wall, side rails, AR500 wedge, plus rev 0.2's weapon motor mount and rev 0.3's shroud posts
   plate (EMAX 2306 base-mount pattern, bell clearance bore, standoff holes,
   wire pass slot), blade shroud cap, and the four M2.5 PCB mounting holes on
   the deck (54 x 39 mm grid).
-- Assembly STEP `achilles_v3_rev0-2.step` (opens in Fusion) includes motor and
+- Assembly STEP `achilles_v3_rev0-3.step` (opens in Fusion) includes motor and
   blade placeholders: 85 mm blade, shaft 46 mm up, blade bottom 3.5 mm off the
   ground, top at 88.5 mm. The shroud floats at that height until rev 0.3 adds
   its standoff posts.
