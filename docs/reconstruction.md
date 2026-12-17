@@ -14,6 +14,7 @@ The original CAD lived on a family computer and is gone. The paper plans are los
 - Armor came from scrapyard metal, spare wood covered the rest when the budget ran out.
 - A custom control PCB drove it. The scorched board survived and is on the planning table.
 - A v2 rebuild carried the post-mortem fixes into a second match, and lost the same way.
+- v2 specifically strengthened the rear, swapped parts for better ones, and carried much stronger control software.
 
 ## What is lost
 

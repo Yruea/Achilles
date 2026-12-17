@@ -36,11 +36,11 @@ It went one round. A rival drum spinner caught Achilles' rear and tore through i
 
 ## The rebuild (v2)
 
-I rebuilt it with every lesson from the first loss: a tougher printing material, a wooden frame shielding the electronics, the battery centered in a low island-shaped chassis, and the same hammer-saw. Part orders were double-checked, because the budget was already gone.
+I rebuilt it with every lesson from the first loss: a tougher printing material, a wooden frame shielding the electronics, the battery centered in a low island-shaped chassis, and the same hammer-saw. I also strengthened the rear specifically, swapped parts for better ones, and beefed up the control software so the drive answered me faster. Part orders were double-checked, because the budget was already gone.
 
 Then it lost the same way.
 
-<!-- TODO: how did v2 go down? Same weak point or a new one? What did the fixes actually buy, and what did they miss? -->
+<!-- TODO: how did v2 go down? What did the fixes actually buy, and what got through anyway? -->
 
 ## What I do differently now
 
