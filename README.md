@@ -57,4 +57,6 @@ This habit carried directly into my [VEX drivetrain work](https://github.com/Yru
 
 The CAD and paper plans are gone, so I am reconstructing both versions from memory and physics, and designing what comes next. That work lives in [docs/reconstruction.md](docs/reconstruction.md).
 
+The v3 redesign, built from scratch, is designed in [docs/design/](docs/design/).
+
 <!-- TODO: photo of the scorched control board -->

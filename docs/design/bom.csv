@@ -1,0 +1,11 @@
+qty,item,vendor,link,unit_price_usd,est_mass_g,price_status
+2,22mm DC gearmotor aluminum gearbox,BotKits.com,https://www.botkits.com/products/22mm-dc-gearmotor-with-aluminum-gearbox,33.95,60,snapshot - verify at order
+1,EMAX ECO II 2306 2400KV brushless motor,RaceDayQuads,https://www.racedayquads.com/products/emax-eco-ii-2306-2400kv-motor,19.49,33,snapshot - verify at order
+1,45A AM32 brushless ESC,Organized Chaos Robotics,https://www.chaos-robotics.com/product/OCR-CR-140-003,15.00,4,snapshot - verify at order
+1,RadioMaster RP2 V2 2.4GHz ELRS receiver,RadioMaster,https://radiomasterrc.com/products/rp2-expresslrs-2-4ghz-nano-receiver,18.99,1,snapshot - verify at order
+1,CNHL 4S 650mAh 70C LiPo XT30,Amazon,https://www.amazon.com/CNHL-Battery-650mAh-Batteries-Quadcopter/dp/B0C4NR7BHW,25.00,87,snapshot - verify at order
+1,5-1/2 in 18T carbide blade (example; any 85-140mm carbide blade),eBay,https://www.ebay.com/itm/267683276741,11.50,30,snapshot - verify at order
+1,UHMW deck + walls + shroud (DXF set),SendCutSend,https://sendcutsend.com/materials/uhmw/,50.00,300,quote at upload
+1,AR500 0.048 in wedge,SendCutSend,https://sendcutsend.com/,20.00,66,quote at upload
+1,PCB fab 2-layer 2oz + parts,JLCPCB,https://jlcpcb.com,35.00,25,estimate
+1,Hardware, wire, connectors, velcro,McMaster / hobby,https://www.mcmaster.com,30.00,50,estimate

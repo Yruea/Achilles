@@ -33,7 +33,8 @@ Sources: [Minotaur on BattleBots.com](https://battlebots.com/robot/minotaur-s2/)
 1. **Pin the v1 spec from memory.** Work through the open questions below with what is remembered; reconstruct what is missing with design math instead of guesses.
 2. **Rebuild the v1 drawing.** Weapon sizing first: the saw blade's mass, radius and RPM give stored energy and tip speed (`tools/spinner_sizing.py` does the math), then drivetrain and battery layout, then CAD.
 3. **Design v2 with the post-mortem fixes.** Battery centered with structure all around it, an island-shaped chassis so one crack is not fatal, internals protected, weapon still doing damage.
-4. **Build.**
+4. **Design v3 from scratch.** The full design package lives in [docs/design/](design/).
+5. **Build.**
 
 ## Open questions (v1 memory)
 
