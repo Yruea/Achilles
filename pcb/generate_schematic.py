@@ -49,7 +49,7 @@ PLACE = {}
 cols = [25.4, 50.8, 76.2]
 smalls = [r for r in COMPONENTS if r[0] in "CLDR" or r in ("LED1", "D1")]
 for i, ref in enumerate(sorted(smalls)):
-    PLACE[ref] = (cols[i // 9], 30.48 + (i % 9) * 10.16)
+    PLACE[ref] = (cols[i // 10], 30.48 + (i % 10) * 10.16)
 ics = [r for r in COMPONENTS if r[0] == "U"]
 for i, ref in enumerate(ics):
     PLACE[ref] = (127.0, [48.26, 85.09, 116.84, 137.16, 157.48][i])
@@ -142,7 +142,7 @@ assert depth == 0, depth
 n_labels = sum(1 for ln in text.splitlines() if ln.startswith("  (label "))
 n_nc = sum(1 for ln in text.splitlines() if ln.startswith("  (no_connect "))
 assert n_labels == len(used), (n_labels, len(used))
-assert n_nc == 4, n_nc
+assert n_nc == 11, n_nc  # 7 listed NCs + OCPM, TOFF, DECAY, ENA (config pins, notes in README)
 open(os.path.join(HERE, "control-board.kicad_sch"), "w").write(text)
 print(f"wrote control-board.kicad_sch: {len(COMPONENTS)} symbols, {n_labels} net labels, {n_nc} no-connects, sexp balanced")
 

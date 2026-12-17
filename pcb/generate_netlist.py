@@ -4,7 +4,8 @@ Single source of truth: COMPONENTS and NETS below. Emits:
   pcb/control-board.net        KiCad netlist (import via Pcbnew > File > Import Netlist)
   pcb/control-board.kicad_pro  minimal KiCad 8 project
   pcb/control-board.kicad_sch  valid empty schematic (draw symbols into it)
-Pin numbers are scaffold placeholders; finalize against datasheets when drawing.
+Pin numbers verified against the Espressif and TI datasheets (Dec 17);
+remaining config-pin settings are noted in pcb/README.md.
 """
 import json, uuid, time
 
@@ -27,22 +28,28 @@ COMPONENTS = {
     "M2":  ("Drive motor right, Conn_02", "Connector", "Conn_01x02",
             [P(1, "MOTOR_R1"), P(2, "MOTOR_R2")]),
     "U1":  ("ESP32-S3-WROOM-1", "RF_Module", "ESP32-S3-WROOM-1",
-            [P(1, "3V3"), P(2, "GND"), P(3, "EN"), P(4, "IO0"),
-             P(5, "IO4_CRSF_RX"), P(6, "IO5_CRSF_TX"), P(7, "IO6_IN1A"),
-             P(8, "IO7_IN2A"), P(9, "IO13_ARM_EN"), P(10, "IO15_NSLEEP"),
-             P(11, "IO16_WEAPON_RAW"), P(12, "IO17_IN1B"), P(13, "IO18_IN2B"),
-             P(14, "IO19_ARM_SW"), P(15, "IO20_LED"), P(16, "IO21_VBAT_ADC")]),
-    "U2":  ("DRV8262 dual H-bridge (5A+ class)", "Driver_Motor", "DRV8262",
-            [P(1, "VM"), P(2, "GND"), P(3, "VCC"), P(4, "nSLEEP"),
-             P(5, "IN1A"), P(6, "IN2A"), P(7, "ENA"), P(8, "OUT1A"),
-             P(9, "OUT2A"), P(10, "IN1B"), P(11, "IN2B"), P(12, "ENB"),
-             P(13, "OUT1B"), P(14, "OUT2B"), P(15, "IPROPI")]),
-    "U3":  ("TPS5430 3A buck, set for 5V", "Regulator_Switching", "TPS5430",
-            [P(1, "BOOT"), P(2, "VIN"), P(3, "EN"), P(4, "GND"), P(5, "SW"), P(6, "VSENSE")]),
-    "U4":  ("AMS1117-3.3 LDO for ESP32", "Regulator_Linear", "AMS1117-3.3",
-            [P(1, "VIN"), P(2, "GND"), P(3, "VOUT")]),
-    "U5":  ("TS5A3160 analog switch, weapon signal gate", "Analog_Switch", "TS5A3160",
-            [P(1, "IN"), P(2, "COM"), P(3, "NO")]),
+            [P(1, "GND"), P(2, "3V3"), P(3, "EN"), P(4, "IO4_CRSF_RX"),
+             P(5, "IO5_CRSF_TX"), P(6, "IO6_IN1A"), P(7, "IO7_IN2A"),
+             P(8, "IO15_NSLEEP"), P(9, "IO16_WEAPON_RAW"), P(10, "IO17_IN1B"),
+             P(11, "IO18_IN2B"), P(13, "USB_D-"), P(14, "USB_D+"),
+             P(20, "IO12_ARM_SW"), P(21, "IO13_ARM_EN"), P(22, "IO14_LED"),
+             P(23, "IO21_VBAT_ADC"), P(27, "IO0"), P(36, "RXD0"), P(37, "TXD0"),
+             P(40, "GND"), P(41, "GND")]),
+    "U2":  ("DRV8262 dual H-bridge, DDW HTSSOP-44, dual-H-bridge mode", "Driver_Motor", "DRV8262",
+            [P(1, "VCP"), P(2, "VM"), P(3, "PGND12"), P(4, "OUT1"), P(7, "OUT2"),
+             P(13, "PGND34"), P(14, "OUT4"), P(17, "OUT3"), P(22, "GND"),
+             P(23, "GND"), P(24, "DVDD"), P(25, "VCC"), P(26, "nFAULT"),
+             P(27, "OCPM"), P(29, "MODE2"), P(30, "IPROPI2"), P(31, "IPROPI1"),
+             P(33, "VREF2"), P(34, "VREF1"), P(35, "TOFF"), P(37, "DECAY"),
+             P(38, "IN4"), P(39, "IN3"), P(40, "IN2"), P(41, "IN1"),
+             P(42, "nSLEEP"), P(43, "CPL"), P(44, "CPH")]),
+    "U3":  ("TPS5430 3A buck, DDA SOIC-8, set for 5V", "Regulator_Switching", "TPS5430",
+            [P(1, "BOOT"), P(4, "VSENSE"), P(5, "ENA"), P(6, "GND"),
+             P(7, "VIN"), P(8, "PH")]),
+    "U4":  ("AMS1117-3.3 LDO for ESP32, SOT-223 (tab pin 4 = VOUT)", "Regulator_Linear", "AMS1117-3.3",
+            [P(1, "GND"), P(2, "VOUT"), P(3, "VIN")]),
+    "U5":  ("TS5A3160 analog switch, weapon signal gate, SOT-23-6", "Analog_Switch", "TS5A3160",
+            [P(1, "NO"), P(2, "GND"), P(4, "COM"), P(5, "V+"), P(6, "IN")]),
     "D1":  ("SMBJ18CA TVS at battery input", "Device", "D_TVS",
             [P(1, "K"), P(2, "A")]),
     "LED1": ("Status LED", "Device", "LED",
@@ -70,37 +77,51 @@ COMPONENTS = {
     "R15": ("10k pull-down, safety layer", "Device", "R", [P(1, "1"), P(2, "2")]),
     "R16": ("10k pull-down, safety layer", "Device", "R", [P(1, "1"), P(2, "2")]),
     "R17": ("10k pull-down, safety layer", "Device", "R", [P(1, "1"), P(2, "2")]),
+    "J5":  ("UART/flash header, Conn_04", "Connector", "Conn_01x04",
+            [P(1, "3V3"), P(2, "GND"), P(3, "UART_TX"), P(4, "UART_RX")]),
+    "C9":  ("1uF 16V, VCP to VM", "Device", "C", [P(1, "1"), P(2, "2")]),
+    "C10": ("0.1uF VM-rated, CPH to CPL", "Device", "C", [P(1, "1"), P(2, "2")]),
+    "C11": ("1uF, DVDD bypass", "Device", "C", [P(1, "1"), P(2, "2")]),
+    "R18": ("10k nFAULT pull-up", "Device", "R", [P(1, "1"), P(2, "2")]),
+    "R19": ("VREF divider top (approx, solve per datasheet)", "Device", "R", [P(1, "1"), P(2, "2")]),
+    "R20": ("VREF divider bottom (approx, solve per datasheet)", "Device", "R", [P(1, "1"), P(2, "2")]),
 }
 
 NETS = {
-    "VBAT":        [("J1", 1), ("D1", 1), ("C1", 1), ("C2", 1), ("U2", 1), ("U3", 2), ("U3", 3), ("J4", 1), ("R7", 1)],
-    "GND":         [("J1", 2), ("D1", 2), ("C1", 2), ("C2", 2), ("U2", 2), ("U3", 4), ("U4", 2),
-                    ("C3", 2), ("C4", 2), ("C5", 2), ("C6", 2), ("C8", 2), ("U1", 2), ("J2", 2),
-                    ("J3", 2), ("J4", 2), ("SW1", 2), ("R3", 2), ("R8", 2), ("R9", 2), ("LED1", 1), ("R12", 2), ("R13", 2), ("R14", 2), ("R15", 2), ("R16", 2), ("R17", 2)],
-    "3V3":         [("U4", 3), ("C5", 1), ("C8", 1), ("U1", 1), ("R11", 1), ("U2", 7), ("U2", 12), ("U2", 3)],
-    "5V":          [("L1", 2), ("C3", 1), ("C4", 1), ("U4", 1), ("J2", 1), ("R2", 2)],
-    "SW":          [("U3", 5), ("L1", 1), ("C7", 2)],
+    "VBAT":        [("J1", 1), ("D1", 1), ("C1", 1), ("C2", 1), ("U2", 2), ("U3", 7), ("J4", 1), ("R7", 1), ("C9", 2)],
+    "GND":         [("J1", 2), ("D1", 2), ("C1", 2), ("C2", 2), ("U2", 22), ("U2", 23), ("U2", 3), ("U2", 13), ("U3", 6), ("U4", 1), ("C3", 2), ("C4", 2), ("C5", 2), ("C6", 2), ("C8", 2), ("C11", 2), ("U1", 1), ("U1", 40), ("U1", 41), ("J2", 2), ("J3", 2), ("J4", 2), ("J5", 2), ("SW1", 2), ("U5", 2), ("R3", 2), ("R8", 2), ("R9", 2), ("R12", 2), ("R13", 2), ("R14", 2), ("R15", 2), ("R16", 2), ("R17", 2), ("R20", 2), ("LED1", 1)],
+    "3V3":         [("U4", 2), ("C5", 1), ("C8", 1), ("U1", 2), ("J5", 1), ("R11", 1), ("R18", 2)],
+    "5V":          [("L1", 2), ("C3", 1), ("C4", 1), ("U4", 3), ("U5", 5), ("J2", 1), ("R2", 2)],
+    "SW":          [("U3", 8), ("L1", 1), ("C7", 2)],
     "BOOT":        [("U3", 1), ("C7", 1)],
-    "FB":          [("U3", 6), ("R2", 1), ("R3", 1)],
+    "FB":          [("U3", 4), ("R2", 1), ("R3", 1)],
     "EN":          [("U1", 3), ("R11", 2), ("C6", 1)],
-    "CRSF_TO_ESP": [("J2", 3), ("U1", 6)],
+    "CRSF_TO_ESP": [("J2", 3), ("U1", 4)],
     "CRSF_FROM_ESP": [("J2", 4), ("U1", 5)],
-    "DRVA1":       [("U1", 7), ("U2", 5), ("R13", 1)],
-    "DRVA2":       [("U1", 8), ("U2", 6), ("R14", 1)],
-    "DRVB1":       [("U1", 12), ("U2", 10), ("R15", 1)],
-    "DRVB2":       [("U1", 13), ("U2", 11), ("R16", 1)],
-    "NSLEEP":      [("U1", 10), ("U2", 4), ("R12", 1)],
-    "WEAPON_RAW":  [("U1", 11), ("U5", 3)],
-    "WEAPON_SIG":  [("U5", 2), ("J3", 1), ("R17", 1)],
-    "ARM_EN":      [("U1", 9), ("U5", 1)],
-    "ARM_SW":      [("SW1", 1), ("R9", 1), ("U1", 14)],
-    "LED_DRV":     [("U1", 15), ("R10", 1)],
+    "DRVA1":       [("U1", 6), ("U2", 41), ("R13", 1)],
+    "DRVA2":       [("U1", 7), ("U2", 40), ("R14", 1)],
+    "DRVB1":       [("U1", 10), ("U2", 39), ("R15", 1)],
+    "DRVB2":       [("U1", 11), ("U2", 38), ("R16", 1)],
+    "NSLEEP":      [("U1", 8), ("U2", 42), ("R12", 1)],
+    "WEAPON_RAW":  [("U1", 9), ("U5", 1)],
+    "WEAPON_SIG":  [("U5", 4), ("J3", 1), ("R17", 1)],
+    "ARM_EN":      [("U1", 21), ("U5", 6)],
+    "ARM_SW":      [("U1", 20), ("SW1", 1), ("R9", 1)],
+    "LED_DRV":     [("U1", 22), ("R10", 1)],
     "LED_A":       [("R10", 2), ("LED1", 2)],
-    "VBAT_DIV":    [("R7", 2), ("R8", 1), ("U1", 16)],
-    "MOTOR_L1":    [("U2", 8), ("M1", 1)],
-    "MOTOR_L2":    [("U2", 9), ("M1", 2)],
-    "MOTOR_R1":    [("U2", 13), ("M2", 1)],
+    "VBAT_DIV":    [("U1", 23), ("R7", 2), ("R8", 1)],
+    "MOTOR_L1":    [("U2", 4), ("M1", 1)],
+    "MOTOR_L2":    [("U2", 7), ("M1", 2)],
+    "MOTOR_R1":    [("U2", 17), ("M2", 1)],
     "MOTOR_R2":    [("U2", 14), ("M2", 2)],
+    "DVDD":        [("U2", 24), ("U2", 25), ("U2", 29), ("C11", 1), ("R19", 1)],
+    "VCP":         [("U2", 1), ("C9", 1)],
+    "CPH":         [("U2", 44), ("C10", 1)],
+    "CPL":         [("U2", 43), ("C10", 2)],
+    "nFAULT":      [("U2", 26), ("R18", 1)],
+    "VREF":        [("U2", 34), ("U2", 33), ("R19", 2), ("R20", 1)],
+    "UART_TX":     [("U1", 37), ("J5", 3)],
+    "UART_RX":     [("U1", 36), ("J5", 4)],
 }
 
 # ---- validation: every non-NC pin in exactly one net ----
@@ -110,7 +131,7 @@ for net, nodes in NETS.items():
         key = (ref, str(pin))
         assert key not in used, f"{key} in {net} and {used.get(key)}"
         used[key] = net
-NC = {("J2", "5"), ("J2", "6"), ("U2", 15)}
+NC = {("J2", "5"), ("J2", "6"), ("U1", "27"), ("U1", "13"), ("U1", "14"), ("U2", "30"), ("U2", "31")}
 for ref, (_, _, _, pins) in COMPONENTS.items():
     for num, name in pins:
         if (ref, num) not in used and (ref, num) not in NC:

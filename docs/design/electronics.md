@@ -62,6 +62,8 @@ the board rules). The schematic is machine-drawn from the netlist; layout is the
 - Transmitter: an ExpressLRS-capable TX is confirmed on hand (Dec 17); nothing extra to buy.
 - BotKits aluminum-gearbox gearmotor read sold out on Dec 17; check stock or
   the steel-gearbox variant at order time.
-- Finalize schematic pin numbers against the ESP32-S3-WROOM-1 and DRV8262
-  datasheets; FB divider values are approximate.
+- DRV8262 config pins: MODE2 is tied to DVDD for the PWM interface; OCPM,
+  DECAY, and TOFF need datasheet section 6.4 settings before layout.
+- Assign footprints in KiCad and confirm part availability in the JLCPCB
+  assembly library.
 - Blade shroud needs standoff posts (rev 0.3).
