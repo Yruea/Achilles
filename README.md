@@ -14,7 +14,7 @@ I kept its scorched control board on my planning table. This repo is the post-mo
 | | |
 |---|---|
 | Weight class | 3 lb beetleweight |
-| Weapon | Drum spinner, after BattleBots' Minotaur <!-- TODO: drum diameter, material, motor, RPM --> |
+| Weapon | Drum spinner (v1), hammer-saw on the redesign <!-- TODO: drum diameter, material, motor, RPM --> |
 | Drive | <!-- TODO: motors, wheels --> |
 | Electronics | Custom control PCB, brushed ESCs, hobby radio <!-- TODO: receiver, ESC, battery --> |
 | Frame / armor | One-piece 3D printed chassis, armor from scrapyard metal <!-- TODO: print material, armor alloy --> |
@@ -40,6 +40,9 @@ It went one round. A rival drum spinner caught Achilles' rear and tore through i
 - Battery in the center, where there is structure all around it.
 - Island-shaped chassis: sections that fail on their own instead of taking the whole robot with them.
 - Protect the internals; the weapon still has to do damage.
+- Tougher printing material for the chassis, and a wooden frame shielding the electronics.
+- A hammer-saw weapon, so the redesign could still hit back.
+- Checked every part order twice: the budget was already gone by the rebuild.
 
 This habit carried directly into my [VEX drivetrain work](https://github.com/Yruea/VEXRobotics) and the [Angosta One](https://github.com/Yruea/AngostaOne).
 

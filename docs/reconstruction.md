@@ -7,6 +7,8 @@ The original CAD lived on a family computer and is gone. The paper plans are los
 - 3 lb beetleweight, Texas Combat Cup 2024, knocked out in its first match.
 - Weapon concept: a Minotaur-style drum spinner.
 - A rival drum spinner hit the rear and tore through it; the robot split in two and the battery burned.
+- Achilles itself carried a drum weapon.
+- The v2 redesign, per my project notes: tougher printing material, a wooden frame shielding the electronics, the battery centered in a low island-shaped chassis, and a hammer-saw weapon. Part orders were double-checked because the budget was spent.
 - The battery was mounted at the rear edge of the chassis.
 - The chassis was a single printed piece; one crack was the whole structure.
 - Armor came from scrapyard metal, spare wood covered the rest when the budget ran out.
@@ -33,10 +35,11 @@ Sources: [Minotaur on BattleBots.com](https://battlebots.com/robot/minotaur-s2/)
 
 ## Open questions (v1 memory)
 
-- Achilles' own weapon: drum spinner? Diameter, wall thickness, material, motor, and how it was mounted.
+- Achilles' drum: diameter, wall thickness, material, motor, and how it was mounted.
 - Drive: motors, wheels, and how the drivetrain was arranged.
 - Electronics: receiver, ESC(s), battery chemistry and capacity.
 - Chassis: what the print was made in, and what the armor plates actually were.
 - What failed first on the control board in the hit.
 - Photos of the bot (before or after), the scorched board, or a match video.
 - What the whole build cost, roughly.
+- When the v2 redesign was actually built, and whether it fought again.
