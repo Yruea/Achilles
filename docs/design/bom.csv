@@ -1,5 +1,5 @@
 qty,item,vendor,link,unit_price_usd,est_mass_g,price_status
-2,22mm DC gearmotor aluminum gearbox,BotKits.com,https://www.botkits.com/products/22mm-dc-gearmotor-with-aluminum-gearbox,33.95,60,snapshot - verify at order
+2,22mm DC gearmotor aluminum gearbox,BotKits.com,https://www.botkits.com/products/22mm-dc-gearmotor-with-aluminum-gearbox,19.99,73,snapshot - verify at order; live page Dec 17: $19.99 sale but showed sold out, steel-gearbox variant is fallback
 1,EMAX ECO II 2306 2400KV brushless motor,RaceDayQuads,https://www.racedayquads.com/products/emax-eco-ii-2306-2400kv-motor,19.49,33,snapshot - verify at order
 1,45A AM32 brushless ESC,Organized Chaos Robotics,https://www.chaos-robotics.com/product/OCR-CR-140-003,15.00,4,snapshot - verify at order
 1,RadioMaster RP2 V2 2.4GHz ELRS receiver,RadioMaster,https://radiomasterrc.com/products/rp2-expresslrs-2-4ghz-nano-receiver,18.99,1,snapshot - verify at order

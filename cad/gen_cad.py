@@ -1,8 +1,9 @@
-"""Generate the Achilles v3 rev 0.1 cut set (DXF) and assembly (STEP).
+"""Generate the Achilles v3 CAD: rev 0.2 cut set (DXF) and assembly (STEP).
 
-Units: millimeters. All panels are flat, cut at SendCutSend.
-Hole positions are placeholder until confirmed against the BotKits 22mm
-gearmotor drawing before ordering.
+Units: millimeters. Flat panels are cut at SendCutSend.
+Hole positions are placeholder until confirmed against the BotKits
+RP-GM-22-12V780 drawing (4x M2 gearbox mount, spec sheet in BOM links)
+and the EMAX 2306 drawing (16x16 M3 pattern) before ordering.
 """
 import math, os
 os.makedirs("cad/out", exist_ok=True)
@@ -41,11 +42,12 @@ def holes(msp, pts, d=3.2):
     for (x, y) in pts:
         msp.add_circle((x, y), d / 2)
 
-# deck 150 x 130, UHMW 3/8 in
+# deck 150 x 130, UHMW 3/8 in; PCB mounts under deck at the 54 x 39 grid
 doc, msp = new_doc()
 rounded_rect(msp, 150, 130, 6)
 holes(msp, [(6, 6), (144, 6), (6, 124), (144, 124),
             (75, 6), (75, 124), (6, 65), (144, 65)])
+holes(msp, [(45, 78), (99, 78), (45, 117), (99, 117)], d=2.7)  # PCB M2.5
 stadium(msp, 55, 95, 45)   # battery strap slot
 stadium(msp, 55, 95, 85)   # battery strap slot
 save(doc, "deck_uhmw_375in.dxf")
@@ -67,6 +69,23 @@ doc, msp = new_doc()
 _lwpoly(msp, [(0, 35, 0, 0, 0), (120, 0, 0, 0, 0), (120, 70, 0, 0, 0)])
 holes(msp, [(112, 14), (112, 35), (112, 56)])
 save(doc, "front_wedge_ar500_0048in.dxf")
+
+# weapon motor mount plate, 6061 aluminum 3/16 in (4.76 mm)
+# holds the EMAX 2306 base-on; 16 x 16 M3 motor pattern, center bore for the
+# bell, corner holes for the standoffs down to the deck, wire pass slot
+doc, msp = new_doc()
+rounded_rect(msp, 60, 55, 4)
+msp.add_circle((30, 27.5), 15.2)                       # bell clearance bore
+holes(msp, [(22, 19.5), (38, 19.5), (22, 35.5), (38, 35.5)])   # 16x16 M3
+holes(msp, [(6, 6), (54, 6), (6, 49), (54, 49)])               # standoffs M3
+stadium(msp, 36, 46, 46, r=2.0)                        # motor wire pass
+save(doc, "motor_mount_6061_0187in.dxf")
+
+# blade shroud cap, UHMW 3/8 in, sits above the blade plane
+doc, msp = new_doc()
+rounded_rect(msp, 110, 20, 4)
+holes(msp, [(6, 6), (104, 6), (6, 14), (104, 14)])
+save(doc, "blade_shroud_uhmw_375in.dxf")
 
 # ---- preview render ----
 def flatten(p1, p2, bulge, n=16):
@@ -92,9 +111,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-panels = ["deck_uhmw_375in", "rear_wall_uhmw_375in",
-          "side_rail_uhmw_375in", "front_wedge_ar500_0048in"]
-fig, axes = plt.subplots(2, 2, figsize=(11, 8))
+panels = ["deck_uhmw_375in", "rear_wall_uhmw_375in", "side_rail_uhmw_375in",
+          "front_wedge_ar500_0048in", "motor_mount_6061_0187in",
+          "blade_shroud_uhmw_375in"]
+fig, axes = plt.subplots(2, 3, figsize=(14, 8))
 for ax, name in zip(axes.flat, panels):
     d = ezdxf.readfile(f"cad/out/{name}.dxf")
     for e in d.modelspace():
@@ -111,13 +131,13 @@ for ax, name in zip(axes.flat, panels):
                 ax.plot([p[0] for p in seg], [p[1] for p in seg], "k-", lw=1)
         elif t == "CIRCLE":
             ax.add_patch(plt.Circle(e.dxf.center, e.dxf.radius, fill=False, ec="r", lw=1))
-    ax.set_aspect("equal"); ax.set_title(name, fontsize=9)
+    ax.set_aspect("equal"); ax.set_title(name, fontsize=8)
     ax.grid(True, alpha=.3)
 plt.tight_layout()
 plt.savefig("cad/out/panels_preview.png", dpi=110)
 print("wrote cad/out/panels_preview.png")
 
-# ---- 3D assembly (rev 0.1 envelope) ----
+# ---- 3D assembly (rev 0.2) ----
 from build123d import *
 deck = Pos(0, 0, 9.53 / 2) * Box(150, 130, 9.53)
 rear = Pos(0, 65 + 9.53 / 2, 9.53 + 20) * Box(150, 9.53, 40)
@@ -126,9 +146,13 @@ sideR = Pos(75 + 9.53 / 2, 0, 9.53 + 20) * Box(9.53, 130, 40)
 wedge = Pos(0, -96, 12) * Rot(X=32) * Box(120, 72, 1.22)
 standoffs = [Pos(x, y, 9.53 + 20) * Cylinder(radius=4, height=40)
              for x, y in [(-63, 53), (63, 53), (-63, -53), (63, -53)]]
-asm = Compound(children=[deck, rear, sideL, sideR, wedge] + standoffs)
-export_step(asm, "cad/out/achilles_v3_rev0-1.step")
+mplate = Pos(0, -74, 32.5) * Box(60, 4.76, 55)            # motor mount, vertical
+motor = Pos(0, -89, 46) * Rot(X=90) * Cylinder(radius=17, height=34)  # EMAX 2306 placeholder
+blade = Pos(0, -92, 46) * Rot(X=90) * Cylinder(radius=42.5, height=1.5)
+shroud = Pos(0, -92, 93.3) * Box(110, 16, 9.53)           # above the blade plane
+asm = Compound(children=[deck, rear, sideL, sideR, wedge] + standoffs +
+               [mplate, motor, blade, shroud])
+export_step(asm, "cad/out/achilles_v3_rev0-2.step")
 bb = asm.bounding_box()
 print("STEP bbox mm:", bb.size)
-print("assembly volume cm^3:", round(asm.volume / 1000, 1))
-print("wrote cad/out/achilles_v3_rev0-1.step")
+print("wrote cad/out/achilles_v3_rev0-2.step")

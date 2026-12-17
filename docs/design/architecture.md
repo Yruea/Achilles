@@ -49,9 +49,9 @@ flowchart LR
 | weapon | blade (85 mm carbide) | 30 |
 | weapon | shaft, hub, bearings | 40 |
 | weapon | motor (ECO II 2306) | 33 |
-| weapon | mount + shroud | 30 |
+| weapon | mount + shroud | 60 |
 | weapon | ESC + wires | 12 |
-| drive | 2x BotKits 22mm (alu gearbox) | 120 |
+| drive | 2x BotKits 22mm (alu gearbox) | 146 |
 | drive | wheels, skids | 45 |
 | power | CNHL 4S 650 mAh | 87 |
 | power | strap, padding | 12 |
@@ -62,9 +62,9 @@ flowchart LR
 | skeleton | 6061 standoffs / rails | 60 |
 | electronics | PCB, RX, wiring, connectors | 45 |
 | misc | fasteners, velcro, hardware | 50 |
-| **total** | | **926** |
+| **total** | | **982** |
 
-435 g of margin. Expected to absorb blade growth, a heavier battery, and
+379 g of margin. Expected to absorb blade growth, a heavier battery, and
 hardware surprises; the build target is under 1250 g at weigh-in.
 
 ## Failure-mode table
@@ -74,7 +74,7 @@ hardware surprises; the build target is under 1250 g at weigh-in.
 | Rival drum spinner hit the rear and tore through | 9.5 mm UHMW rear wall plus side rails, no cavity behind the rear wall, battery centered |
 | One-piece printed chassis: one crack ended the match | Bolted modular panels on a 6061 skeleton; any panel unbolts |
 | Scorched control PCB, exposed wiring | PCB in a foam-lined cavity, conformal coated, strain relief on every wire, hardware pull-downs so a dead MCU cannot drive |
-| Budget gone by the rebuild | BOM $292.88 all-in against a $300 cap; spare armor ordered with the first cut |
+| Budget gone by the rebuild | BOM $264.96 all-in against a $300 cap; spare armor ordered with the first cut |
 
 ## Open items
 

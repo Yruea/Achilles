@@ -8,8 +8,8 @@ flowchart LR
     PCB --> WESC[45A AM32 weapon ESC] --> WM[weapon motor]
     PCB --> HB[Dual H-bridge, 5A+ per channel] --> M1[motor L]
     HB --> M2[motor R]
-    PCB --> BUCK[5V 3A buck] --> ESP[ESP32-S3]
-    BUCK --> RX[RP2 ELRS RX]
+    PCB --> BUCK[5V 3A buck] --> RX[RP2 ELRS RX]
+    BUCK --> LDO[3.3V LDO] --> ESP[ESP32-S3]
     BAT --> DIV[voltage divider] --> ESP
 ```
 
@@ -18,11 +18,15 @@ flowchart LR
 - **Weapon:** Organized Chaos 45A AM32 ESC, combat-tuned out of the box (stall
   protection, coast-down). Powered from the PCB bus through 8 mm-wide, 2 oz
   pours.
-- **Drive:** two brushed 22 mm gearmotors off one dual H-bridge on the PCB.
-  Target part is a 5 A-plus-per-channel part (DRV8262 class); final choice
-  after checking the BotKits stall spec, with one DRV8871 per motor (3.6 A) as
-  the fallback if stall current fits.
-- **Logic:** 5 V/3 A buck (TPS5430 class) for the ESP32-S3 and the RX only.
+- **Drive:** two BotKits RP-GM-22-12V780 22 mm planetary gearmotors
+  (730 rpm no-load at 12 V, 0.265 N-m stall torque, 73 g each; spec sheet in
+  docs/design/datasheets/). Max stall current is 4.9 A per motor, which rules
+  out the 3.6 A DRV8871 fallback: the board uses the DRV8262 (6 A class dual
+  H-bridge). 4S sits above the motor's 6 to 12 V rating, so drive duty is
+  capped near 75 percent in firmware; BotKits reports 4S in common use.
+- **Logic:** 5 V/3 A buck (TPS5430 class) for the RX, and a 3.3 V LDO
+  (AMS1117 class) for the ESP32-S3 module, which wants 3.3 V on its supply
+  pin. Weapon and drive stay on raw 4S.
   Weapon and drive stay on raw 4S.
 
 ## Control
@@ -49,10 +53,15 @@ mounted in the foam-lined cavity. Connector map: XT30 in, 2-pin weapon ESC out,
 4-pin H-bridge out (solder), 6-pin JST-GH to the RX, 2-pin arm switch, 2-pin
 status LED.
 
-Fab at JLCPCB, budget $35 with parts. KiCad project scaffold lands in the
-next commit; the schematic is the first milestone there.
+Fab at JLCPCB, budget $35 with parts. The project scaffold is committed in
+pcb/: netlist, empty schematic, and the full net table (pcb/README.md holds
+the board rules). Drawing the schematic is the first milestone there.
 
 ## Open items
 
 - Transmitter: an ExpressLRS-capable TX is confirmed on hand (Dec 17); nothing extra to buy.
-- Confirm the BotKits motor's stall current against the H-bridge choice.
+- BotKits aluminum-gearbox gearmotor read sold out on Dec 17; check stock or
+  the steel-gearbox variant at order time.
+- Finalize schematic pin numbers against the ESP32-S3-WROOM-1 and DRV8262
+  datasheets; FB divider values are approximate.
+- Blade shroud needs standoff posts (rev 0.3).

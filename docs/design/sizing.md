@@ -25,9 +25,11 @@ The 100 mm option trades speed for reach and is the first upgrade if the
 
 ## Drive
 
-40 mm wheels on a 1000 RPM-class 22mm gearmotor: 2.09 m/s, 4.7 mph. Fast
-enough to recover angles against spinners; the exact variant is set once the
-BotKits data sheet is in hand (see open items in architecture.md).
+40 mm wheels on the BotKits 22 mm planetary gearmotor: 730 rpm no-load at
+12 V is about 1.5 m/s (3.4 mph); on 4S with the firmware duty cap near 75
+percent, about 1.6 m/s. Push: 0.265 N-m stall torque per motor is about 13 N
+at the wheel, roughly 26 N total, around 2x weight. Enough to recover angles
+in a hit-and-run fight, not to grind pushes.
 
 Push target: at least 25 N total, which needs grip (TPU tires) and a rear
 weight bias near 55/45, not more motor.
