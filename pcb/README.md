@@ -33,6 +33,8 @@ The schematic is drawn and net connectivity is set; board layout is open.
 
 ## Pinout notes (verified Dec 17)
 
+Footprint assignment and JLCPCB availability pass: see pcb/footprints.md.
+
 Pin numbers were checked against the source datasheets: Espressif
 ESP32-S3-WROOM-1, TI DRV8262 (SLVSFV5C), TI TPS5430 (SLVS632L), TI TS5A3160
 (SCDS216E). AMS1117-3.3 is the standard SOT-223 pinout; its tab (pin 4) is
@@ -42,9 +44,10 @@ VOUT and ties to pin 2 on the board.
   VM 2+11+12+21, GND 22+23, PGND12 3+10, PGND34 13+20, OUT1 4+5+6,
   OUT2 7+8+9, OUT3 17+18+19, OUT4 14+15+16. Only the primary pin of each is
   in the netlist.
-- DRV8262 MODE2 is tied to DVDD to select the PWM (IN/IN) interface; confirm
-  in datasheet section 6.4. OCPM (latch-off vs auto-retry; auto-retry is the
-  combat-friendly choice), DECAY, and TOFF are left open pending that section.
+- DRV8262 config pins, settled against section 6.4 and the figure 7-2
+  single-H-bridge reference: MODE2 to DVDD selects the PWM (IN/IN)
+  interface, OCPM to GND selects auto-retry, DECAY to GND selects slow
+  decay, and TOFF to DVDD selects the 16 us off-time. VREF ties to 3V3.
 - TPS5430 ENA floats high internally; leave unconnected, never pull it down
   with a resistor.
 - ESP32-S3-WROOM-1 does not break out IO19/IO20 as GPIO (pins 13/14 are USB
@@ -52,14 +55,14 @@ VOUT and ties to pin 2 on the board.
   (pin 20) and the status LED to IO14 (pin 22). IO0 (pin 27) is a spare and a
   boot strap. nFAULT has a 10k pull-up (R18); wire it to an MCU input if
   wanted. J5 is the UART/flash header.
-- VREF divider R19/R20 is approximate; solve for the intended drive current
-  limit per the DRV8262 current-sense section.
+- IPROPI current sense: 2.4k sense resistors with VREF at 3V3 put the
+  regulation threshold at about 6.5 A per bridge, safely above the 4.9 A
+  gearbox stall, so current regulation never chops. R19/R20 sense voltages
+  also feed the IO1/IO2 ADC.
 
 ## Open items
 
-- DRV8262 config pins: OCPM, DECAY, TOFF need datasheet section 6.4 settings
-  before layout.
-- FB divider R2/R3 and VREF divider R19/R20 are approximate; solve both.
+- FB divider R2/R3 is approximate; solve for exactly 5.000 V.
 - U2 IPROPI current sense is unconnected; wire it to an ADC for drive-current
   telemetry if wanted.
 

@@ -62,8 +62,9 @@ the board rules). The schematic is machine-drawn from the netlist; layout is the
 - Transmitter: an ExpressLRS-capable TX is confirmed on hand (Dec 17); nothing extra to buy.
 - BotKits aluminum-gearbox gearmotor read sold out on Dec 17; check stock or
   the steel-gearbox variant at order time.
-- DRV8262 config pins: MODE2 is tied to DVDD for the PWM interface; OCPM,
-  DECAY, and TOFF need datasheet section 6.4 settings before layout.
-- Assign footprints in KiCad and confirm part availability in the JLCPCB
-  assembly library.
-- Blade shroud needs standoff posts (rev 0.3).
+- DRV8262 config pins are settled: MODE2 to DVDD (PWM interface), OCPM to
+  GND (auto-retry), DECAY to GND (slow decay), TOFF to DVDD (16 us
+  off-time); VREF ties to 3V3 with 2.4k IPROPI sense resistors (~6.5 A
+  limit per bridge).
+- Footprints are assigned and the JLCPCB availability pass is done; see
+  pcb/footprints.md.
