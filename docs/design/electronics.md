@@ -54,8 +54,10 @@ mounted in the foam-lined cavity. Connector map: XT30 in, 2-pin weapon ESC out,
 status LED.
 
 Fab at JLCPCB, budget $35 with parts. The project scaffold is committed in
-pcb/: netlist, empty schematic, and the full net table (pcb/README.md holds
-the board rules). The schematic is machine-drawn from the netlist; layout is the next milestone.
+pcb/: netlist, machine-drawn schematic, full net table, and a rev A placement
+(control-board.kicad_pcb, generate_layout.py renders layout_preview.png;
+pcb/README.md holds the board rules and footprint/JLCPCB notes). Copper routing,
+DRC and gerbers are the next milestones.
 
 ## Open items
 

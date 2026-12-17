@@ -62,7 +62,11 @@ VOUT and ties to pin 2 on the board.
 
 ## Open items
 
-- FB divider R2/R3 is approximate; solve for exactly 5.000 V.
+- Catch diode D2 (B340A-class, 40 V 3 A SMB) was missing from the original
+  scaffold and is now in the netlist: anode to GND, cathode to the PH/SW
+  node. Non-negotiable for a non-synchronous buck.
+- FB divider solved with the datasheet 5 V example: R2 = 10.0k top, R3 =
+  3.24k bottom, VOUT = 4.99 V.
 - U2 IPROPI current sense is unconnected; wire it to an ADC for drive-current
   telemetry if wanted.
 

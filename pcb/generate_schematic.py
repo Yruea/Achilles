@@ -46,7 +46,7 @@ def layout(part, pins):
     return out, w2, h2
 
 PLACE = {}
-cols = [25.4, 50.8, 76.2]
+cols = [25.4, 50.8, 76.2, 101.6]
 smalls = [r for r in COMPONENTS if r[0] in "CLDR" or r in ("LED1", "D1")]
 for i, ref in enumerate(sorted(smalls)):
     PLACE[ref] = (cols[i // 10], 30.48 + (i % 10) * 10.16)
