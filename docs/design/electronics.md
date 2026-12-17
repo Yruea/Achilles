@@ -55,7 +55,7 @@ status LED.
 
 Fab at JLCPCB, budget $35 with parts. The project scaffold is committed in
 pcb/: netlist, empty schematic, and the full net table (pcb/README.md holds
-the board rules). Drawing the schematic is the first milestone there.
+the board rules). The schematic is machine-drawn from the netlist; layout is the next milestone.
 
 ## Open items
 

@@ -118,69 +118,71 @@ for ref, (_, _, _, pins) in COMPONENTS.items():
 print(f"validation ok: {len(used)} pin connections, {len(NETS)} nets")
 
 # ---- emit KiCad netlist ----
-stamp = time.strftime("%Y-%m-%d %H:%M:%S")
-out = []
-out.append('(export (version "E")')
-out.append('  (design')
-out.append(f'    (source "control-board.kicad_sch")')
-out.append(f'    (date "{stamp}")')
-out.append('    (tool "Fo scaffold generator for Achilles v3"))')
-out.append('  (components')
-for ref, (value, lib, part, pins) in COMPONENTS.items():
-    out.append(f'    (comp (ref "{ref}")')
-    out.append(f'      (value "{value}")')
-    out.append(f'      (libsource (lib "{lib}") (part "{part}") (description "{value}"))')
-    out.append(f'      (sheetpath (names "/") (tstamps "/"))')
-    out.append(f'      (tstamps "{uuid.uuid4().hex[:8]}-{uuid.uuid4().hex[:4]}-{uuid.uuid4().hex[:4]}-{uuid.uuid4().hex[:4]}-{uuid.uuid4().hex[:12]}"))')
-out.append('  )')
-out.append('  (libparts')
-seen = set()
-for ref, (value, lib, part, pins) in COMPONENTS.items():
-    if (lib, part) in seen:
-        continue
-    seen.add((lib, part))
-    out.append(f'    (libpart (lib "{lib}") (part "{part}") (description "{value}")')
-    out.append('      (pins')
-    for num, name in pins:
-        ptype = "power_in" if name in ("GND", "VBAT+", "3V3") else "passive"
-        out.append(f'        (pin (num "{num}") (name "{name}") (type "{ptype}"))')
-    out.append('      ))')
-out.append('  )')
-out.append('  (nets')
-for i, (net, nodes) in enumerate(NETS.items(), start=1):
-    out.append(f'    (net (code "{i}") (name "{net}")')
-    for ref, pin in nodes:
-        pname = dict(COMPONENTS[ref][3]).get(str(pin), "")
-        out.append(f'      (node (ref "{ref}") (pin "{pin}") (pinfunction "{pname}"))')
-    out.append('    )')
-out.append('  )')
-out.append(')')
-open("pcb/control-board.net", "w").write("\n".join(out) + "\n")
-print("wrote pcb/control-board.net")
+if __name__ == "__main__":
 
-# ---- minimal KiCad 8 project + empty schematic ----
-sch_uuid = str(uuid.uuid4())
-pro = {
-    "meta": {"filename": "control-board.kicad_pro", "version": 1},
-    "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []},
-    "boards": [], "cvpcb": {"equivalence_files": []},
-    "libraries": {"pinned_footprint_libs": [], "pinned_symbol_libs": []},
-    "sheets": [], "text_variables": {},
-}
-json.dump(pro, open("pcb/control-board.kicad_pro", "w"), indent=2)
-open("pcb/control-board.kicad_sch", "w").write(
-    f'(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")\n'
-    f'  (uuid "{sch_uuid}")\n  (paper "A4")\n  (lib_symbols)\n'
-    f'  (sheet_instances (path "/" (page "1")))\n)\n')
-print("wrote pcb/control-board.kicad_pro, pcb/control-board.kicad_sch")
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    out = []
+    out.append('(export (version "E")')
+    out.append('  (design')
+    out.append(f'    (source "control-board.kicad_sch")')
+    out.append(f'    (date "{stamp}")')
+    out.append('    (tool "Fo scaffold generator for Achilles v3"))')
+    out.append('  (components')
+    for ref, (value, lib, part, pins) in COMPONENTS.items():
+        out.append(f'    (comp (ref "{ref}")')
+        out.append(f'      (value "{value}")')
+        out.append(f'      (libsource (lib "{lib}") (part "{part}") (description "{value}"))')
+        out.append(f'      (sheetpath (names "/") (tstamps "/"))')
+        out.append(f'      (tstamps "{uuid.uuid4().hex[:8]}-{uuid.uuid4().hex[:4]}-{uuid.uuid4().hex[:4]}-{uuid.uuid4().hex[:4]}-{uuid.uuid4().hex[:12]}"))')
+    out.append('  )')
+    out.append('  (libparts')
+    seen = set()
+    for ref, (value, lib, part, pins) in COMPONENTS.items():
+        if (lib, part) in seen:
+            continue
+        seen.add((lib, part))
+        out.append(f'    (libpart (lib "{lib}") (part "{part}") (description "{value}")')
+        out.append('      (pins')
+        for num, name in pins:
+            ptype = "power_in" if name in ("GND", "VBAT+", "3V3") else "passive"
+            out.append(f'        (pin (num "{num}") (name "{name}") (type "{ptype}"))')
+        out.append('      ))')
+    out.append('  )')
+    out.append('  (nets')
+    for i, (net, nodes) in enumerate(NETS.items(), start=1):
+        out.append(f'    (net (code "{i}") (name "{net}")')
+        for ref, pin in nodes:
+            pname = dict(COMPONENTS[ref][3]).get(str(pin), "")
+            out.append(f'      (node (ref "{ref}") (pin "{pin}") (pinfunction "{pname}"))')
+        out.append('    )')
+    out.append('  )')
+    out.append(')')
+    open("pcb/control-board.net", "w").write("\n".join(out) + "\n")
+    print("wrote pcb/control-board.net")
 
-# ---- human-readable net table for the README ----
-lines = ["| Net | Nodes |", "| --- | --- |"]
-for net, nodes in NETS.items():
-    parts = []
-    for ref, pin in nodes:
-        pname = dict(COMPONENTS[ref][3]).get(str(pin), "")
-        parts.append(f"{ref}.{pname}" if pname else f"{ref}.{pin}")
-    lines.append(f"| {net} | {', '.join(parts)} |")
-open("pcb/net_table.md", "w").write("\n".join(lines) + "\n")
-print("wrote pcb/net_table.md")
+    # ---- minimal KiCad 8 project + empty schematic ----
+    sch_uuid = str(uuid.uuid4())
+    pro = {
+        "meta": {"filename": "control-board.kicad_pro", "version": 1},
+        "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []},
+        "boards": [], "cvpcb": {"equivalence_files": []},
+        "libraries": {"pinned_footprint_libs": [], "pinned_symbol_libs": []},
+        "sheets": [], "text_variables": {},
+    }
+    json.dump(pro, open("pcb/control-board.kicad_pro", "w"), indent=2)
+    open("pcb/control-board.kicad_sch", "w").write(
+        f'(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")\n'
+        f'  (uuid "{sch_uuid}")\n  (paper "A4")\n  (lib_symbols)\n'
+        f'  (sheet_instances (path "/" (page "1")))\n)\n')
+    print("wrote pcb/control-board.kicad_pro, pcb/control-board.kicad_sch")
+
+    # ---- human-readable net table for the README ----
+    lines = ["| Net | Nodes |", "| --- | --- |"]
+    for net, nodes in NETS.items():
+        parts = []
+        for ref, pin in nodes:
+            pname = dict(COMPONENTS[ref][3]).get(str(pin), "")
+            parts.append(f"{ref}.{pname}" if pname else f"{ref}.{pin}")
+        lines.append(f"| {net} | {', '.join(parts)} |")
+    open("pcb/net_table.md", "w").write("\n".join(lines) + "\n")
+    print("wrote pcb/net_table.md")

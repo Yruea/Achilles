@@ -1,13 +1,15 @@
 # Control board · Achilles v3
 
-Scaffold: net connectivity is set, schematic drawing and layout are open.
+The schematic is drawn and net connectivity is set; board layout is open.
 
 ## Files
 
-- control-board.net - KiCad netlist. Open the board and use File > Import
-  Netlist, or use net_table.md as the reference while drawing symbols in
-  eeschema.
-- control-board.kicad_sch - valid empty KiCad 8 schematic.
+- control-board.kicad_sch - the schematic, machine-drawn from the netlist
+  (labels-on-pins style: every pin carries its net name as a label, so the
+  connectivity matches control-board.net exactly with no wires to draw).
+  Open it, run ERC, tidy placement, assign footprints.
+- control-board.net - the same connectivity as a netlist, for File > Import
+  Netlist in Pcbnew. net_table.md is the human-readable version.
 - control-board.kicad_pro - project file (KiCad fills defaults).
 - generate_netlist.py - the generator; the NETS table is the single source of
   truth. Edit it and rerun `python3 pcb/generate_netlist.py` to change
@@ -31,8 +33,11 @@ Scaffold: net connectivity is set, schematic drawing and layout are open.
 
 ## Open items
 
-- Pin numbers are scaffold placeholders; finalize against the ESP32-S3-WROOM-1,
-  DRV8262, and TPS5430 datasheets while drawing symbols.
+- Pin numbers are scaffold placeholders; verify them against the
+  ESP32-S3-WROOM-1, DRV8262, and TPS5430 datasheets before starting layout.
 - FB divider R2/R3 is approximate; solve for 5.0 V with the 1.221 V reference.
 - U2 IPROPI current sense is unconnected; wire it to an ADC for drive-current
   telemetry if wanted. U1 IO0 is a spare.
+
+Regenerate the schematic with `python3 pcb/generate_schematic.py` after any
+change to the nets in generate_netlist.py; it renders schematic_preview.png.
