@@ -55,18 +55,22 @@ status LED.
 
 Fab at JLCPCB, budget $35 with parts. The project scaffold is committed in
 pcb/: netlist, machine-drawn schematic, full net table, and a rev A placement
-(control-board.kicad_pcb, generate_layout.py renders layout_preview.png;
-pcb/README.md holds the board rules and footprint/JLCPCB notes). Copper routing,
-DRC and gerbers are the next milestones.
+and autoroute (control-board.kicad_pcb; pcb/render_preview.py renders
+layout_preview.png from the committed board; pcb/README.md holds the board
+rules and footprint/JLCPCB notes). The autorouter closes 53 of 71 route legs;
+the remaining 18 are closed by hand in KiCad, then DRC and gerbers.
 
 ## Open items
 
 - Transmitter: an ExpressLRS-capable TX is confirmed on hand (Dec 17); nothing extra to buy.
 - BotKits aluminum-gearbox gearmotor read sold out on Dec 17; check stock or
   the steel-gearbox variant at order time.
-- DRV8262 config pins are settled: MODE2 to DVDD (PWM interface), OCPM to
-  GND (auto-retry), DECAY to GND (slow decay), TOFF to DVDD (16 us
-  off-time); VREF ties to 3V3 with 2.4k IPROPI sense resistors (~6.5 A
-  limit per bridge).
+- Hand-route the 18 open legs in KiCad (see pcb/README.md), then DRC and gerbers.
+
+## Settled (Dec 17)
+
+- DRV8262 config pins: MODE2 to DVDD (PWM interface), OCPM to GND
+  (auto-retry), DECAY to GND (slow decay), TOFF to DVDD (16 us off-time);
+  VREF ties to 3V3 with 2.4k IPROPI sense resistors (~6.5 A limit per bridge).
 - Footprints are assigned and the JLCPCB availability pass is done; see
   pcb/footprints.md.
