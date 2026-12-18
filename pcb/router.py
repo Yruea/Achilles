@@ -1,17 +1,19 @@
 """Route the Achilles rev A board: A* on a 0.125 mm grid, F.Cu preferred,
 B.Cu fallback (via cost), GND left to the B.Cu pour plus stitching vias."""
-import math, heapq
+import math, heapq, os
 import numpy as np
 
 GRID = 0.125
 CLEAR = 0.15
 VIA_SIZE, VIA_DRILL = 0.45, 0.2
 
+DEBUG_NETS = set(os.environ.get('ROUTE_DEBUG', '').split(',')) - {''}
+
 def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
-          load_mod, child):
+          load_mod, child, escapes=None):
     stats = []
     NX, NY = int(round(W / GRID)) + 1, int(round(H / GRID)) + 1
-    tm = [np.zeros((NY, NX), bool), np.zeros((NY, NX), bool)]
+    tm = [{}, {}]   # layer -> {net: mask}; a net's own traces never block it
     via_cells = {}   # net -> [(gx, gy)] for every via placed, any layer
 
     def mark(mask, xm, ym, rm, val=True):
@@ -129,6 +131,14 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
     def half(p):
         return max(p["w"], p["h"]) / 2
 
+    def traces_ex(net, li):
+        m = None
+        for n_, mask in tm[li].items():
+            if n_ == net:
+                continue
+            m = mask.copy() if m is None else (m | mask)
+        return m
+
     def build_occ(net, width):
         padF = np.zeros((NY, NX), bool)
         padB = np.zeros((NY, NX), bool)
@@ -148,14 +158,24 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
             m[:, :c] = True; m[:, NX - c:] = True
         oF = padF | holes
         oB = padB | holes
-        oF |= dilate(tm[0], width / 2 + 0.2)
-        oB |= dilate(tm[1], width / 2 + 0.2)
+        # traces already carry w/2+CLEAR from mark_seg; dilate adds only the
+        # routing width so two parallel traces keep their designed clearance
+        tF = traces_ex(net, 0)
+        tB = traces_ex(net, 1)
+        if tF is not None:
+            oF |= dilate(tF, width / 2)
+        if tB is not None:
+            oB |= dilate(tB, width / 2)
+        for (kx, ky, knet) in EXITK:
+            if knet != net:
+                oF[ky, kx] = True
+                oB[ky, kx] = True
         vrad = VIA_SIZE / 2 + CLEAR + width / 2
         for vnet, cells in via_cells.items():
             for (gx, gy) in cells:
                 if vnet == net:      # own vias: free copper on both layers
-                    mark(oF, gx * GRID, gy * GRID, 0.3, val=False)
-                    mark(oB, gx * GRID, gy * GRID, 0.3, val=False)
+                    mark(oF, gx * GRID, gy * GRID, 0.36, val=False)
+                    mark(oB, gx * GRID, gy * GRID, 0.36, val=False)
                 else:
                     mark(oF, gx * GRID, gy * GRID, vrad)
                     mark(oB, gx * GRID, gy * GRID, vrad)
@@ -228,6 +248,37 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
             out.append((l, x, y))
         return out
 
+    def reach(occ, sx, sy, tx, ty):
+        """Pure 2-layer connectivity check: layer switch allowed anywhere both
+        cells are free (ignores via cost and via spacing). True means some
+        geometric channel exists; False means the board is walled for this net."""
+        start = (int(round(sx / GRID)), int(round(sy / GRID)))
+        goal = (int(round(tx / GRID)), int(round(ty / GRID)))
+        if occ[0][start[1], start[0]] or occ[0][goal[1], goal[0]]:
+            return False
+        from collections import deque
+        seen = np.zeros((2, NY, NX), bool)
+        dq = deque()
+        for l in (0, 1):
+            if not occ[l][start[1], start[0]]:
+                seen[l][start[1], start[0]] = True
+                dq.append((l, start[0], start[1]))
+        while dq:
+            l, x, y = dq.popleft()
+            if (x, y) == goal:
+                return True
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx_, ny_ = x + dx, y + dy
+                if 0 <= nx_ < NX and 0 <= ny_ < NY and \
+                        not seen[l][ny_, nx_] and not occ[l][ny_, nx_]:
+                    seen[l][ny_, nx_] = True
+                    dq.append((l, nx_, ny_))
+            ol = 1 - l
+            if not seen[ol][y, x] and not occ[ol][y, x]:
+                seen[ol][y, x] = True
+                dq.append((ol, x, y))
+        return False
+
     def path_to_segs(path, width):
         pts = [(l, x * GRID, y * GRID) for (l, x, y) in path]
         segs, vias = [], []
@@ -254,12 +305,14 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
                 i = j - 1
         return segs, vias
 
-    def mark_seg(x1, y1, x2, y2, w, li):
+    def mark_seg(x1, y1, x2, y2, w, li, net):
+        if net not in tm[li]:
+            tm[li][net] = np.zeros((NY, NX), bool)
         L = math.hypot(x2 - x1, y2 - y1)
         n = max(2, int(L / (GRID / 2)) + 1)
         for k in range(n + 1):
             t = k / n
-            mark(tm[li], x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, w / 2 + CLEAR)
+            mark(tm[li][net], x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, w / 2 + CLEAR)
 
     def net_width(n):
         return {"VBAT": 2.0, "SW": 1.5, "5V": 1.2,
@@ -297,6 +350,28 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
         if ok:
             VIAS.append((gx0 * GRID, gy0 * GRID, p["net"]))
             via_cells.setdefault(p["net"], []).append((gx0, gy0))
+
+    # ---- targeted escape vias: second pass only, for IC pads the first pass
+    # could not reach; vias on a few scattered pads keep the fanout ring open
+    if escapes:
+        for p in PADS:
+            if p["pth"] or not p["net"] or p["net"] == "GND":
+                continue
+            if (p["ref"], p["num"]) not in escapes:
+                continue
+            need = VIA_SIZE / 2 + CLEAR
+            ok = all(rect_gap(p["x"], p["y"], q) >= need - 1e-4
+                     for q in PADS if q["net"] != p["net"])
+            if ok:
+                gx0, gy0 = int(round(p["x"] / GRID)), int(round(p["y"] / GRID))
+                for cells in via_cells.values():
+                    for (ox, oy) in cells:
+                        if (ox - gx0) ** 2 + (oy - gy0) ** 2 < 24.0:
+                            ok = False
+                            break
+            if ok:
+                VIAS.append((gx0 * GRID, gy0 * GRID, p["net"]))
+                via_cells.setdefault(p["net"], []).append((gx0, gy0))
 
     # ---- row-bus lanes: U2's 0.635 mm rows cannot escape sideways, so every
     # same-net run of row pads gets a dedicated B.Cu lane plus an exit via, and
@@ -340,20 +415,27 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
             return "east"
         return "west" if sum(xs) / len(xs) < 33.0 else "east"
 
-    EAST_X = [41.2, 41.7, 41.45, 40.7, 42.3, 41.95]
-    WEST_X = [18.0, 17.4, 16.8, 18.6, 17.0, 19.2]
+    EXITK = []   # (gx, gy, net) keepout ring around every bus exit
 
-    def exit_via(net, side_, y):
-        for cx in (EAST_X if side_ == "east" else WEST_X):
+    def exit_via(net, side_, r, y):
+        base = row_max_x[r] + 0.75 if side_ == "east" else row_min_x[r] - 0.75
+        step = 0.5 if side_ == "east" else -0.5
+        xs = [base + step * d for d in range(0, 13)]
+        for cx in xs:
             ok = all(rect_gap(cx, y, q) >= VIA_SIZE / 2 + CLEAR - 1e-4
                      for q in PADS if q["net"] != net)
-            if ok:
-                gx, gy = int(round(cx / GRID)), int(round(y / GRID))
-                if all((ox - gx) ** 2 + (oy - gy) ** 2 >= 36.0
-                       for cells in via_cells.values() for (ox, oy) in cells):
-                    VIAS.append((gx * GRID, gy * GRID, net))
-                    via_cells.setdefault(net, []).append((gx, gy))
-                    return gx * GRID, gy * GRID
+            if not ok:
+                continue
+            gx, gy = int(round(cx / GRID)), int(round(y / GRID))
+            if all((ox - gx) ** 2 + (oy - gy) ** 2 >= 52.0
+                   for cells in via_cells.values() for (ox, oy) in cells):
+                VIAS.append((gx * GRID, gy * GRID, net))
+                via_cells.setdefault(net, []).append((gx, gy))
+                for dy2 in range(-6, 7):
+                    for dx2 in range(-6, 7):
+                        if dx2 * dx2 + dy2 * dy2 <= 36:
+                            EXITK.append((gx + dx2, gy + dy2, net))
+                return gx * GRID, gy * GRID
         return None
 
     pseudo = []       # (net, x, y) exit points replacing the row pads
@@ -361,20 +443,28 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
     direct_pads = set()
     n_lanes = 0
 
-    def emit_lane(net, pads, lane_y, w, side_):
-        ex = exit_via(net, side_, lane_y)
+    def emit_lane(net, pads, lane_y, w, side_, r):
+        ex, ex_dy = None, 0.0
+        for dy in (0.0, -0.45, 0.45, -0.9, 0.9, -1.35, 1.35, -1.8, 1.8):
+            ex = exit_via(net, side_, r, lane_y + dy)
+            if ex is not None:
+                ex_dy = dy
+                break
         if ex is None:
             stats.append(f"no exit via for {net} row lane at y {lane_y}")
             return None
         ex_x, ex_y = ex
+        if abs(ex_dy) > 1e-6:
+            TRK.append((ex_x, lane_y, ex_x, ex_y, 0.3, "B.Cu", net))
+            mark_seg(ex_x, lane_y, ex_x, ex_y, 0.3, 1, net)
         xs = [p["x"] for p in pads]
         far = max(xs) if side_ == "east" else min(xs)
         x0, x1 = min(far, ex_x) - 0.2, max(far, ex_x) + 0.2
         TRK.append((x0, lane_y, x1, lane_y, w, "B.Cu", net))
-        mark_seg(x0, lane_y, x1, lane_y, w, 1)
+        mark_seg(x0, lane_y, x1, lane_y, w, 1, net)
         for p in pads:
             TRK.append((p["x"], p["y"], p["x"], lane_y, 0.3, "B.Cu", net))
-            mark_seg(p["x"], p["y"], p["x"], lane_y, 0.3, 1)
+            mark_seg(p["x"], p["y"], p["x"], lane_y, 0.3, 1, net)
             bus_done.add((net, round(p["x"], 3), round(p["y"], 3)))
         pseudo.append((net, ex_x, ex_y))
         return ex
@@ -400,7 +490,15 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
             motor = [run for run in kept if run[0]["net"].startswith("MOTOR")]
             motor.sort(key=lambda run: -max(p["x"] for p in run))
             for i, run in enumerate(motor):
-                if emit_lane(run[0]["net"], run, 34.7 - 1.0 * i, 0.8, "east"):
+                if emit_lane(run[0]["net"], run, 34.7 - 1.0 * i, 0.8, "east", 0):
+                    n_lanes += 1
+            other0 = [run for run in kept if run not in motor
+                      and run[0]["net"] != "VBAT"]
+            other0.sort(key=lambda run: -max(q["x"] for q in run))
+            y0s = [33.2, 32.7, 32.2, 31.7, 31.2, 30.7, 30.2]
+            for i, run in enumerate(other0):
+                ly = y0s[i] if i < len(y0s) else 30.2
+                if emit_lane(run[0]["net"], run, ly, 0.3, side(run[0]["net"]), 0):
                     n_lanes += 1
             for run in kept:
                 if run in motor:
@@ -413,7 +511,7 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
                         ly, w, sd = 34.55, 0.3, "west"
                     else:
                         ly, w, sd = 36.4, 0.25, "east"
-                    if emit_lane(net, run, ly, w, sd):
+                    if emit_lane(net, run, ly, w, sd, 1):
                         n_lanes += 1
         else:                           # bottom row: all west except CPL
             west = [run for run in kept if side(run[0]["net"]) == "west"]
@@ -422,13 +520,13 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
                   41.7, 42.15, 42.6, 43.95]
             for i, run in enumerate(west):
                 ly = ys[i] if i < len(ys) else 43.95
-                if emit_lane(run[0]["net"], run, ly, 0.3, "west"):
+                if emit_lane(run[0]["net"], run, ly, 0.3, "west", 1):
                     n_lanes += 1
             for run in kept:
                 if run in west:
                     continue
                 if run[0]["net"] == "CPL":
-                    if emit_lane("CPL", run, 36.8, 0.25, "east"):
+                    if emit_lane("CPL", run, 36.8, 0.25, "east", 1):
                         n_lanes += 1
 
     # rewrite targets: bus-ed row pads are replaced by their lane exits
@@ -447,7 +545,11 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
     c = int(math.ceil(1.0 / GRID))
     OBS[0][:c, :] = True; OBS[0][NY - c:, :] = True
     OBS[0][:, :c] = True; OBS[0][:, NX - c:] = True
-    OBS[0] = OBS[0] | dilate(tm[1], VIA_SIZE / 2 + CLEAR)
+    allB = None
+    for mask in tm[1].values():
+        allB = mask.copy() if allB is None else (allB | mask)
+    if allB is not None:
+        OBS[0] = OBS[0] | dilate(allB, VIA_SIZE / 2 + CLEAR)
     vblock = np.zeros((NY, NX), bool)
     r1 = int(math.ceil((VIA_SIZE / 2 + CLEAR) / GRID))
 
@@ -545,7 +647,7 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
         by_net.setdefault(bnet, []).append(dict(
             ref=bnet + "-bus", num=f"exit{i + 1}", x=bx, y=by, w=0.45, h=0.45,
             net=bnet, pth=False, rot=0))
-    order = [n for n in nets if n in by_net]
+    order = list(dict.fromkeys(n for n in nets if n in by_net))
     prio = {"MOTOR_L1": 0, "MOTOR_L2": 1, "MOTOR_R1": 2, "MOTOR_R2": 3,
             "VBAT": 4, "5V": 5, "3V3": 6}
     order.sort(key=lambda n: (prio.get(n, 10), -net_width(n), NET_ID[n]))
@@ -580,8 +682,30 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
                   (ab[0]["y"] - ab[1]["y"]) ** 2)
         for a, b in legs:
             legs_total += 1
-            path = astar(occ, a["x"], a["y"], b["x"], b["y"])
+            is_lane = "bus.exit" in a["ref"] + b["ref"]
+            west_leg = (net == "VBAT" and not is_lane
+                        and max(a["x"], b["x"]) < 28.5
+                        and max(a["y"], b["y"]) <= 36.6)
             w_used = w
+            path = None
+            if west_leg:
+                # keep the west B.Cu clear for the row-lane escape highway:
+                # west VBAT legs route on F.Cu first, B.Cu only as fallback
+                occF = build_occ(net, w)
+                occF[1][:] = 1
+                path = astar(occF, a["x"], a["y"], b["x"], b["y"])
+                if path is None and w > 0.4:
+                    occF2 = build_occ(net, 0.3)
+                    occF2[1][:] = 1
+                    w_used = 0.3
+                    path = astar(occF2, a["x"], a["y"], b["x"], b["y"])
+                if path is None:
+                    w_used = 0.25
+                    occF3 = build_occ(net, 0.25)
+                    occF3[1][:] = 1
+                    path = astar(occF3, a["x"], a["y"], b["x"], b["y"])
+            if path is None:
+                path = astar(occ, a["x"], a["y"], b["x"], b["y"])
             if path is None and w >= 1.0:
                 w_used = max(0.8, w * 0.5)
                 occ2 = build_occ(net, w_used)
@@ -590,22 +714,130 @@ def route(PLACE, FOOTPRINTS, COMPONENTS, pad_net, NET_ID, nets, W, H, HOLES,
                 w_used = 0.3
                 occ2 = build_occ(net, w_used)
                 path = astar(occ2, a["x"], a["y"], b["x"], b["y"])
+            if path is None and w > 0.3:
+                w_used = 0.25
+                occ2 = build_occ(net, 0.25)
+                path = astar(occ2, a["x"], a["y"], b["x"], b["y"])
+            if path is None and w > 0.25:
+                w_used = 0.2
+                occ2 = build_occ(net, 0.2)
+                path = astar(occ2, a["x"], a["y"], b["x"], b["y"])
             if path is None:
-                unrouted.append(f"{net}: {a['ref']}.{a['num']} - {b['ref']}.{b['num']}")
+                occ0 = build_occ(net, w)
+                ax_, ay_ = int(round(a["x"] / GRID)), int(round(a["y"] / GRID))
+                bx_, by_ = int(round(b["x"] / GRID)), int(round(b["y"] / GRID))
+                sb = bool(occ0[0][ay_, ax_])
+                gb = bool(occ0[0][by_, bx_])
+                rk = reach(occ0, a["x"], a["y"], b["x"], b["y"])
+                def blockers(xmm, ymm, occd):
+                    out = []
+                    gx0, gy0 = int(round(xmm / GRID)), int(round(ymm / GRID))
+                    R = int(1.2 / GRID)
+                    for gy in range(max(0, gy0 - R), min(NY, gy0 + R + 1)):
+                        for gx in range(max(0, gx0 - R), min(NX, gx0 + R + 1)):
+                            for li in (0, 1):
+                                if not occd[li][gy, gx]:
+                                    continue
+                                x_, y_ = gx * GRID, gy * GRID
+                                tag = None
+                                for q in PADS:
+                                    if q["net"] == net:
+                                        continue
+                                    if rect_gap(x_, y_, q) <= 1e-6:
+                                        tag = f"pad {q['ref']}.{q['num']}({q['net']})"
+                                        break
+                                if tag is None:
+                                    for vnet, cells in via_cells.items():
+                                        if vnet == net:
+                                            continue
+                                        for (ox, oy) in cells:
+                                            d = math.hypot((ox - gx) * GRID,
+                                                           (oy - gy) * GRID)
+                                            if d <= 0.58:
+                                                tag = f"via({vnet})@({ox*GRID:.2f},{oy*GRID:.2f})"
+                                                break
+                                        if tag:
+                                            break
+                                if tag is None:
+                                    for n_, mask in tm[0].items():
+                                        if n_ != net and mask[gy, gx]:
+                                            tag = f"traceF({n_})"
+                                            break
+                                if tag is None:
+                                    for n_, mask in tm[1].items():
+                                        if n_ != net and mask[gy, gx]:
+                                            tag = f"traceB({n_})"
+                                            break
+                                if tag is None:
+                                    for hx, hy in HOLES:
+                                        if math.hypot(x_ - hx, y_ - hy) < 1.9:
+                                            tag = "mounting hole"
+                                            break
+                                if tag is None:
+                                    tag = "edge"
+                                k = (tag, round(x_, 1), round(y_, 1))
+                                if k not in out:
+                                    out.append(k)
+                    return out[:14]
+                if True:
+                    sb2, gb2 = sb, gb
+                    sb = gb = True
+                    if sb2 or gb2 or True:
+                        print(f"BLOCKERS start {net} {a['ref']}.{a['num']}({a['x']:.2f},{a['y']:.2f}): "
+                              + "; ".join(t[0] for t in blockers(a["x"], a["y"], occ0)))
+                    if gb:
+                        print(f"BLOCKERS goal {net} {b['ref']}.{b['num']}({b['x']:.2f},{b['y']:.2f}): "
+                              + "; ".join(t[0] for t in blockers(b["x"], b["y"], occ0)))
+                    if net in DEBUG_NETS:
+                        x0d = max(0, int(min(a["x"], b["x"]) / GRID) - 64)
+                        x1d = min(NX, int(max(a["x"], b["x"]) / GRID) + 65)
+                        y0d = max(0, int(min(a["y"], b["y"]) / GRID) - 48)
+                        y1d = min(NY, int(max(a["y"], b["y"]) / GRID) + 49)
+                        for li, ln in ((0, "F"), (1, "B")):
+                            print(f"--- {net} {a['ref']}.{a['num']}({a['x']:.2f},{a['y']:.2f})"
+                                  f" -> {b['ref']}.{b['num']}({b['x']:.2f},{b['y']:.2f}) layer {ln}"
+                                  f" x[{x0d*GRID:.1f},{x1d*GRID:.1f}] y[{y0d*GRID:.1f},{y1d*GRID:.1f}]")
+                            for gy in range(y0d, y1d, 2):
+                                row = ""
+                                for gx in range(x0d, x1d, 2):
+                                    c = "#" if occ0[li][gy, gx] else "."
+                                    if (gx, gy) == (int(round(a["x"]/GRID)), int(round(a["y"]/GRID))):
+                                        c = "S"
+                                    if (gx, gy) == (int(round(b["x"]/GRID)), int(round(b["y"]/GRID))):
+                                        c = "G"
+                                    row += c
+                                print(f"{gy*GRID:5.2f} {row}")
+                unrouted.append(f"{net}: {a['ref']}.{a['num']} - {b['ref']}.{b['num']}"
+                                f" | start_blocked={sb} goal_blocked={gb} reachable={rk}")
                 continue
             legs_done += 1
             segs, vs = path_to_segs(path, w_used)
             for (x1, y1, x2, y2, layer) in segs:
                 TRK.append((x1, y1, x2, y2, w_used, layer, net))
-                mark_seg(x1, y1, x2, y2, w_used, 0 if layer == "F.Cu" else 1)
+                mark_seg(x1, y1, x2, y2, w_used, 0 if layer == "F.Cu" else 1, net)
                 total_len += math.hypot(x2 - x1, y2 - y1)
             for (vx, vy) in vs:
                 VIAS.append((vx, vy, net))
                 via_cells.setdefault(net, []).append(
                     (int(round(vx / GRID)), int(round(vy / GRID))))
 
+    # ---- diagnostic: where does each net's B copper sit in the west?
+    for nm in ("VBAT", "3V3", "SW", "5V"):
+        xs = [(x1, y1, x2, y2) for (x1, y1, x2, y2, w_, layer, nn) in TRK
+              if nn == nm and layer == "B.Cu"]
+        west = [t for t in xs if min(t[0], t[2]) < 28 and max(t[1], t[3]) > 33]
+        print(f"BSEG {nm}: total {len(xs)} B segs, west-south {len(west)}")
+        for t in west[:20]:
+            print(f"   ({min(t[0], t[2]):.2f},{min(t[1], t[3]):.2f})-({max(t[0], t[2]):.2f},{max(t[1], t[3]):.2f})")
+
     # ---- pass 2: tie down the deferred pads and stitch the pour, around the traces
-    OBS[0] = OBS[0] | dilate(tm[0] | tm[1], VIA_SIZE / 2 + CLEAR)
+    allT = None
+    for mask in tm[0].values():
+        allT = mask.copy() if allT is None else (allT | mask)
+    for mask in tm[1].values():
+        allT = mask.copy() if allT is None else (allT | mask)
+    if allT is not None:
+        OBS[0] = OBS[0] | dilate(allT, VIA_SIZE / 2 + CLEAR)
     n_stitch = 0
     for p in deferred:
         if min(p["w"], p["h"]) >= 0.85 and via_ok(p["x"], p["y"]):

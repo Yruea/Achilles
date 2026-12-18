@@ -198,11 +198,23 @@ for ref, (value, lib, part, pins) in sorted(COMPONENTS.items()):
             if child(item, "net"):
                 pads_netted += 1
 
-import router
-TRK, VIAS, ZONE, rstats = router.route(PLACE, FOOTPRINTS, COMPONENTS, pad_net,
-                                       NET_ID, nets, W, H, HOLES, load_mod, child)
+import router, re
+args = (PLACE, FOOTPRINTS, COMPONENTS, pad_net,
+        NET_ID, nets, W, H, HOLES, load_mod, child)
+TRK, VIAS, ZONE, rstats = router.route(*args)
 for line in rstats:
     print(line)
+# second pass: IC pads the first pass could not reach get escape vias
+escapes = set()
+for line in rstats:
+    if line.startswith("UNROUTED"):
+        for ref, num in re.findall(r"\b(U1|U3|U5)\.(\d+)", line):
+            escapes.add((ref, int(num)))
+if escapes:
+    print(f"pass 2: escape vias for {sorted(escapes)}")
+    TRK, VIAS, ZONE, rstats = router.route(*args, escapes=escapes)
+    for line in rstats:
+        print(line)
 for (x1, y1, x2, y2, w_, layer, net) in TRK:
     out.append(["segment", ["start", f"{x1:.3f}", f"{y1:.3f}"],
                 ["end", f"{x2:.3f}", f"{y2:.3f}"], ["width", f"{w_:.3f}"],
