@@ -28,18 +28,24 @@ W, H = 60.0, 45.0
 HOLES = [(3, 3), (57, 3), (3, 42), (57, 42)]
 
 # ref: (x, y, rotation)
+# Layout bands: buck cluster across the top, ESP32 module mid-board (its
+# antenna keepout is NOT honored in rev A: WiFi/BLE unused, control comes from
+# the external ELRS RX), DRV8262 along the bottom edge, connectors right,
+# battery input left. U2 is rotated 90 deg: its pads run 14 mm along Y native.
 PLACE = {
-    "J1": (6, 9, 0),   "D1": (7, 15, 0),  "C1": (13, 12, 0),
-    "U3": (20, 10, 0), "C2": (15, 7, 0),  "C7": (24, 6, 0),  "D2": (28, 6, 0),
-    "L1": (33, 6, 0),  "C3": (39, 6, 0),  "C4": (44, 6, 0),
-    "R2": (47, 10, 0), "R3": (47, 13, 0),
-    "U4": (14, 26, 0), "C5": (20, 26, 0), "C6": (25, 26, 0),
-    "U1": (32, 26, 0), "C8": (18, 36, 0), "R7": (17, 19, 0), "R8": (20, 19, 0),
-    "U5": (46, 24, 0), "R17": (46, 31, 0), "R18": (50, 24, 0),
-    "U2": (33, 41, 0), "C9": (26, 36, 0), "C10": (40, 36, 0), "C11": (44, 36, 0),
-    "R19": (48, 36, 0), "R20": (52, 36, 0), "R12": (48, 33, 0), "R9": (52, 33, 0),
-    "R13": (28, 14, 0), "R14": (32, 14, 0), "R15": (28, 16.5, 0), "R16": (32, 16.5, 0),
-    "R9": (50, 31, 0), "R10": (12, 39, 0), "R11": (21, 4, 0), "LED1": (8, 39, 0),
+    "J1": (10, 5, 180), "D1": (17, 25, 0), "C1": (8, 23.5, 0),
+    "U3": (24, 4.5, 0), "C2": (28.5, 3, 0), "C7": (28.5, 6.5, 0),
+    "L1": (33, 4.5, 0), "D2": (40.5, 4.5, 0), "C3": (45.5, 4.5, 0), "C4": (48, 4.5, 0),
+    "R2": (45.5, 8, 0), "R3": (48, 8, 0), "R11": (42, 8.5, 0),
+    "U1": (31, 21, 0),
+    "U4": (10, 31, 0), "C5": (17, 30, 0), "C6": (17, 33, 0),
+    "C8": (19, 35.5, 0), "R7": (3.5, 16, 0), "R8": (3.5, 19, 0),
+    "LED1": (8, 39, 0), "R10": (12, 39, 0),
+    "U2": (33, 39.7, 90), "C9": (42.6, 36.5, 0), "C10": (41.5, 33.5, 0), "C11": (19, 44, 0),
+    "R12": (22.5, 36, 0), "R13": (21.75, 37.5, 0), "R14": (21.75, 39.5, 0), "R15": (21.75, 41.5, 0),
+    "R16": (21.75, 43.5, 0), "R17": (48.75, 20.5, 0),
+    "R18": (19.5, 34.5, 0), "R19": (19.5, 40, 0), "R20": (19.5, 42, 0),
+    "R9": (52, 30, 0), "R18": (50, 24, 0), "U5": (46, 20, 0),
     "J2": (53, 8, 0), "J3": (55, 15, 90), "J4": (55, 20, 90),
     "J5": (55, 27, 90), "SW1": (55, 34, 90),
     "M1": (44, 42, 0), "M2": (50, 42, 0),
@@ -133,10 +139,11 @@ def footprint_node(ref, value, lib, part, x, y, rot):
             old_net = child(item, "net")
             if old_net:
                 item.remove(old_net)
-            net = pad_net(ref, num) if num else ("GND" if ref in ("U2", "U3") else
-                                                 ("3V3" if ref == "U4" else None))
-            if net is None and num == "" and ref in ("U4",):
-                net = "3V3"
+            net = pad_net(ref, num) if num else ("GND" if ref in ("U1", "U2", "U3") else None)
+            if net is None and ref == "U2" and num == "45":
+                net = "GND"          # HTSSOP exposed pad (PowerPAD) -> GND
+            if net is None and ref == "U3" and num == "9":
+                net = "GND"          # DDA exposed pad -> GND
             if net:
                 item.append(["net", str(NET_ID[net]), Q(net)])
     return node, pad_count
@@ -191,6 +198,27 @@ for ref, (value, lib, part, pins) in sorted(COMPONENTS.items()):
             if child(item, "net"):
                 pads_netted += 1
 
+import router
+TRK, VIAS, ZONE, rstats = router.route(PLACE, FOOTPRINTS, COMPONENTS, pad_net,
+                                       NET_ID, nets, W, H, HOLES, load_mod, child)
+for line in rstats:
+    print(line)
+for (x1, y1, x2, y2, w_, layer, net) in TRK:
+    out.append(["segment", ["start", f"{x1:.3f}", f"{y1:.3f}"],
+                ["end", f"{x2:.3f}", f"{y2:.3f}"], ["width", f"{w_:.3f}"],
+                ["layer", Q(layer)], ["net", str(NET_ID[net])], ["uuid", u()]])
+for (vx, vy, net) in VIAS:
+    out.append(["via", ["at", f"{vx:.3f}", f"{vy:.3f}"], ["size", "0.6"],
+                ["drill", "0.3"], ["layers", Q("F.Cu"), Q("B.Cu")],
+                ["net", str(NET_ID[net])], ["uuid", u()]])
+for zi, zl in enumerate(("B.Cu", "F.Cu")):
+    out.append(["zone", ["net", str(NET_ID["GND"])], ["net_name", Q("GND")],
+                ["layers", Q(zl)], ["hatch", Q("edge"), "0.5"],
+                ["min_thickness", "0.25"],
+                ["polygon", ["pts"] + [["xy", f"{x:.2f}", f"{y:.2f}"] for x, y in ZONE[zi]]],
+                ["fill", "yes", ["thermal_gap", "0.4"], ["thermal_bridge_width", "0.4"]],
+                ["uuid", u()]])
+
 open(os.path.join(HERE, "control-board.kicad_pcb"), "w").write(dump(out))
 print(f"wrote control-board.kicad_pcb: {pads_total} pads, {pads_netted} netted, "
       f"{pads_total - pads_netted} unnetted (no-connects and spare pads)")
@@ -203,8 +231,17 @@ import matplotlib.patches as mp
 
 fig, ax = plt.subplots(figsize=(9, 7.2))
 ax.add_patch(mp.Rectangle((0, 0), W, H, fill=False, lw=2, ec="k"))
+ax.add_patch(mp.Rectangle((0.3, 0.3), W - 0.6, H - 0.6, facecolor="#7fd97f",
+                          alpha=0.15, lw=0))
 COLORS = {"GND": "k", "VBAT": "r", "5V": "darkorange", "3V3": "b",
           "DVDD": "purple", "SW": "green", "PH": "green"}
+for (x1, y1, x2, y2, w_, layer, net) in TRK:
+    col = COLORS.get(net, "slategray")
+    ax.plot([x1, x2], [H - y1, H - y2], "-", color=col,
+            lw=max(0.8, w_ * 2.2), alpha=0.95 if layer == "F.Cu" else 0.45,
+            solid_capstyle="round")
+for (vx, vy, net) in VIAS:
+    ax.add_patch(mp.Circle((vx, H - vy), 0.3, fc="k", ec="none", alpha=0.85))
 for ref, (value, lib, part, pins) in COMPONENTS.items():
     x, y, rot = PLACE[ref]
     fpl, fpn = FOOTPRINTS[ref].split(":")
@@ -239,7 +276,7 @@ for hx, hy in HOLES:
     ax.add_patch(mp.Circle((hx, H - hy), 1.35, fill=False, ec="k"))
     ax.plot(hx, H - hy, "+", color="k")
 ax.set_xlim(-2, W + 2); ax.set_ylim(-2, H + 2); ax.set_aspect("equal")
-ax.set_title("Achilles control board rev A placement (no copper yet)")
+ax.set_title("Achilles control board rev A: placement + first routing pass")
 fig.tight_layout()
 fig.savefig(os.path.join(HERE, "layout_preview.png"), dpi=150)
 print("wrote layout_preview.png")
