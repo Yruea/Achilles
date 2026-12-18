@@ -57,7 +57,7 @@ flowchart LR
 | power | strap, padding | 12 |
 | chassis | UHMW deck 150 x 130 x 9.5 | 181 |
 | chassis | UHMW rear wall | 55 |
-| armor | AR500 wedge 120 x 70 x 1.22 | 66 |
+| armor | AR500 wedge 150 x 84 x 1.22, blade notch | 99 |
 | armor | UHMW side rails | 60 |
 | skeleton | 6061 standoffs / rails | 60 |
 | electronics | PCB, RX, wiring, connectors | 45 |

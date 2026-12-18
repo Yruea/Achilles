@@ -64,10 +64,12 @@ rounded_rect(msp, 130, 40, 4)
 holes(msp, [(6, 6), (124, 6), (6, 34), (124, 34), (65, 6), (65, 34)])
 save(doc, "side_rail_uhmw_375in.dxf")
 
-# front wedge, AR500 0.048 in, flat plate mounted at the wedge angle
+# front wedge, AR500 0.048 in, 150 x 84 flat plate mounted at 32 deg,
+# blade notch cut through the center, bolted to both side rails
 doc, msp = new_doc()
-_lwpoly(msp, [(0, 35, 0, 0, 0), (120, 0, 0, 0, 0), (120, 70, 0, 0, 0)])
-holes(msp, [(112, 14), (112, 35), (112, 56)])
+_lwpoly(msp, [(0, 0, 0, 0, 0), (150, 0, 0, 0, 0), (150, 84, 0, 0, 0), (0, 84, 0, 0, 0)])
+_lwpoly(msp, [(37, 26.2, 0, 0, 0), (113, 26.2, 0, 0, 0), (113, 54.6, 0, 0, 0), (37, 54.6, 0, 0, 0)])
+holes(msp, [(15, 74), (15, 82), (135, 74), (135, 82)])
 save(doc, "front_wedge_ar500_0048in.dxf")
 
 # weapon motor mount plate, 6061 aluminum 3/16 in (4.76 mm)
@@ -137,24 +139,66 @@ plt.tight_layout()
 plt.savefig("cad/out/panels_preview.png", dpi=110)
 print("wrote cad/out/panels_preview.png")
 
-# ---- 3D assembly (rev 0.3) ----
+# ---- 3D assembly (rev 0.4) ----
+# Detail parts use the documented dimensions only: 85 mm blade, ECO II 2306
+# can-class motor, 22 mm gearmotors, 40 mm wheels, 4S 650 mAh pack, 60x45 PCB.
 from build123d import *
-deck = Pos(0, 0, 9.53 / 2) * Box(150, 130, 9.53)
-rear = Pos(0, 65 + 9.53 / 2, 9.53 + 20) * Box(150, 9.53, 40)
-sideL = Pos(-(75 + 9.53 / 2), 0, 9.53 + 20) * Box(9.53, 130, 40)
-sideR = Pos(75 + 9.53 / 2, 0, 9.53 + 20) * Box(9.53, 130, 40)
-wedge = Pos(0, -96, 12) * Rot(X=32) * Box(120, 72, 1.22)
-standoffs = [Pos(x, y, 9.53 + 20) * Cylinder(radius=4, height=40)
+
+UHMW_T = 9.53
+
+deck = Pos(0, 0, UHMW_T / 2) * Box(150, 130, UHMW_T)
+rear = Pos(0, 65 + UHMW_T / 2, UHMW_T + 20) * Box(150, UHMW_T, 40)
+sideL = Pos(-(75 + UHMW_T / 2), 0, UHMW_T + 20) * Box(UHMW_T, 130, 40)
+sideR = Pos(75 + UHMW_T / 2, 0, UHMW_T + 20) * Box(UHMW_T, 130, 40)
+# full-width AR500 scoop: leading edge on the floor, top edge laps the
+# side rails; a notch lets the blade sweep through the plate
+wedge = Pos(0, -90.6, 22.76) * Rot(X=32) * Box(150, 84, 1.22)
+blade_slot = Pos(0, -92, 17.5) * Box(76, 24, 33)
+wedge = wedge - blade_slot
+standoffs = [Pos(x, y, UHMW_T + 20) * Cylinder(radius=4, height=40)
              for x, y in [(-63, 53), (63, 53), (-63, -53), (63, -53)]]
 mplate = Pos(0, -74, 32.5) * Box(60, 4.76, 55)            # motor mount, vertical
-motor = Pos(0, -89, 46) * Rot(X=90) * Cylinder(radius=17, height=34)  # EMAX 2306 placeholder
-blade = Pos(0, -92, 46) * Rot(X=90) * Cylinder(radius=42.5, height=1.5)
-shroud = Pos(0, -92, 93.3) * Box(110, 16, 9.53)           # above the blade plane
-post_h = 88.535 - 9.53
-posts = [Pos(x, -92, 9.53 + post_h / 2) * Box(8, 8, post_h) for x in (-50, 50)]
+
+# EMAX ECO II 2306 placeholder: stator base, bell, top cap, shaft
+mot_base = Pos(0, -89, 40) * Rot(X=90) * Cylinder(radius=14, height=6)
+mot_bell = Pos(0, -89, 52) * Rot(X=90) * Cylinder(radius=17, height=17)
+mot_cap = Pos(0, -89, 62) * Rot(X=90) * Cylinder(radius=15, height=3)
+mot_shaft = Pos(0, -89, 65) * Rot(X=90) * Cylinder(radius=2.5, height=6)
+
+# 85 mm saw blade: disc with a polar array of teeth, hub and shaft
+tooth_n = 28
+teeth = [Pos(42.5 * math.cos(2 * math.pi * i / tooth_n),
+             -92 + 42.5 * math.sin(2 * math.pi * i / tooth_n), 46)
+         * Rot(X=90) * Rot(Z=2 * math.pi * i / tooth_n)
+         * Box(6, 4.5, 1.5) for i in range(tooth_n)]
+blade_disc = Pos(0, -92, 46) * Rot(X=90) * Cylinder(radius=42.5, height=1.5)
+blade_hub = Pos(0, -92, 46) * Rot(X=90) * Cylinder(radius=9, height=4)
+blade_shaft = Pos(0, -92, 55) * Rot(X=90) * Cylinder(radius=3, height=20)
+shroud = Pos(0, -92, 93.3) * Box(110, 16, UHMW_T)         # above the blade plane
+post_h = 88.535 - UHMW_T
+posts = [Pos(x, -92, UHMW_T + post_h / 2) * Box(8, 8, post_h) for x in (-50, 50)]
+
+# drivetrain: 22 mm planetary gearmotors at the rear, 40 mm wheels
+gear_motor_L = Pos(-58, 52, UHMW_T + 11) * Rot(Y=90) * Cylinder(radius=11, height=60)
+gear_motor_R = Pos(58, 52, UHMW_T + 11) * Rot(Y=90) * Cylinder(radius=11, height=60)
+gbx_L = Pos(-58, 52, UHMW_T + 11 + 34) * Rot(Y=90) * Cylinder(radius=11.5, height=8)
+gbx_R = Pos(58, 52, UHMW_T + 11 + 34) * Rot(Y=90) * Cylinder(radius=11.5, height=8)
+wheel_L = Pos(-58, 88, UHMW_T + 11) * Rot(Y=90) * Cylinder(radius=20, height=12)
+wheel_R = Pos(58, 88, UHMW_T + 11) * Rot(Y=90) * Cylinder(radius=20, height=12)
+
+# battery: 4S 650 mAh hardcase pack, centered, strapped
+batt = Pos(0, 18, UHMW_T + 19) * Box(72, 36, 34)
+
+# control PCB under the deck center, 60 x 45 x 1.6
+pcb = Pos(0, -12, UHMW_T / 2 - 0.8) * Box(60, 45, 1.6)
+
 asm = Compound(children=[deck, rear, sideL, sideR, wedge] + standoffs +
-               [mplate, motor, blade, shroud] + posts)
-export_step(asm, "cad/out/achilles_v3_rev0-3.step")
+               [mplate, mot_base, mot_bell, mot_cap, mot_shaft] +
+               [blade_disc, blade_hub, blade_shaft] + teeth +
+               [shroud] + posts +
+               [gear_motor_L, gear_motor_R, gbx_L, gbx_R, wheel_L, wheel_R] +
+               [batt, pcb])
+export_step(asm, "cad/out/achilles_v3_rev0-4.step")
 bb = asm.bounding_box()
 print("STEP bbox mm:", bb.size)
-print("wrote cad/out/achilles_v3_rev0-3.step")
+print("wrote cad/out/achilles_v3_rev0-4.step")

@@ -1,6 +1,6 @@
 # Achilles: 3 lb Combat Robot
 
-![Achilles v3, isometric](media/cad/v3_rev03_iso.png)
+![Achilles v3, isometric](media/cad/v3_rev04_iso.png)
 
 ![status](https://img.shields.io/badge/status-v3%20in%20design-orange) ![class](https://img.shields.io/badge/class-3%20lb%20beetleweight-red) ![first built](https://img.shields.io/badge/first%20built-Texas%20Combat%20Cup%202024-blue)
 
@@ -81,16 +81,16 @@ v1 and v2 died the same way: a horizontal spinner found the rear and tore throug
 | Weapon energy | 82 to 164 J stored, 234 mph tip speed at the cap |
 | Drive | 2x BotKits 22 mm planetary gearmotors, 40 mm wheels, about 1.6 m/s on 4S with the firmware duty cap |
 | Power | CNHL 4S 650 mAh 70C on XT30, 30 A blade fuse |
-| Mass | 992 g built against the 1361 g class limit, 369 g of margin, weigh-in target under 1250 g |
-| Budget | $264.96 all-in against a $300 cap, spare armor ordered with the first cut |
+| Mass | 1025 g built against the 1361 g class limit, 336 g of margin, weigh-in target under 1250 g |
+| Budget | $268.96 all-in against a $300 cap, spare armor ordered with the first cut |
 
 | Isometric | Top |
 |---|---|
-| ![isometric](media/cad/v3_rev03_iso.png) | ![top](media/cad/v3_rev03_top.png) |
+| ![isometric](media/cad/v3_rev04_iso.png) | ![top](media/cad/v3_rev04_top.png) |
 | **Side, blade** | **Front wedge** |
-| ![side](media/cad/v3_rev03_side_blade.png) | ![front](media/cad/v3_rev03_front_wedge.png) |
+| ![side](media/cad/v3_rev04_side_blade.png) | ![front](media/cad/v3_rev04_front_wedge.png) |
 
-The full 3D model is [cad/out/achilles_v3_rev0-3.step](cad/out/achilles_v3_rev0-3.step), modeled in build123d by [cad/gen_cad.py](cad/gen_cad.py) and regenerable with one command.
+The full 3D model is [cad/out/achilles_v3_rev0-4.step](cad/out/achilles_v3_rev0-4.step), modeled in build123d by [cad/gen_cad.py](cad/gen_cad.py) and regenerable with one command.
 
 ### How every death mode is answered
 

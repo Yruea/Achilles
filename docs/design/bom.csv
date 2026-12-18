@@ -6,6 +6,6 @@ qty,item,vendor,link,unit_price_usd,est_mass_g,price_status
 1,CNHL 4S 650mAh 70C LiPo XT30,Amazon,https://www.amazon.com/CNHL-Battery-650mAh-Batteries-Quadcopter/dp/B0C4NR7BHW,25.00,87,snapshot - verify at order
 1,5-1/2 in 18T carbide blade (example; any 85-140mm carbide blade),eBay,https://www.ebay.com/itm/267683276741,11.50,30,snapshot - verify at order
 1,UHMW deck + walls + shroud (DXF set),SendCutSend,https://sendcutsend.com/materials/uhmw/,50.00,300,quote at upload
-1,AR500 0.048 in wedge,SendCutSend,https://sendcutsend.com/,20.00,66,quote at upload
+1,AR500 0.048 in wedge,SendCutSend,https://sendcutsend.com/,24.00,99,quote at upload
 1,PCB fab 2-layer 2oz + parts,JLCPCB,https://jlcpcb.com,35.00,25,estimate
 1,"Hardware, wire, connectors, velcro",McMaster / hobby,https://www.mcmaster.com,30.00,50,estimate
