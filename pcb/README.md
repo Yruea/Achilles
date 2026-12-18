@@ -1,19 +1,30 @@
 # Control board · Achilles v3
 
-The schematic is drawn and net connectivity is set; board layout is open.
+The schematic is drawn, footprints are assigned (JLCPCB-checked), and the
+board is placed and autorouted: 53 of 71 route legs closed, 18 left for a
+manual pass in KiCad before fab. `pcb/layout_preview.png` renders the
+committed board.
 
 ## Files
 
 - control-board.kicad_sch - the schematic, machine-drawn from the netlist
   (labels-on-pins style: every pin carries its net name as a label, so the
   connectivity matches control-board.net exactly with no wires to draw).
-  Open it, run ERC, tidy placement, assign footprints.
+  Footprints are assigned; run ERC before any edit.
 - control-board.net - the same connectivity as a netlist, for File > Import
   Netlist in Pcbnew. net_table.md is the human-readable version.
 - control-board.kicad_pro - project file (KiCad fills defaults).
+- control-board.kicad_pcb - the placed and routed board, written by
+  generate_layout.py.
+- generate_schematic.py - writes the schematic and schematic_preview.png from
+  the netlist.
 - generate_netlist.py - the generator; the NETS table is the single source of
   truth. Edit it and rerun `python3 pcb/generate_netlist.py` to change
   connectivity.
+- check_placement.py - verifies clearances, mounting holes and keepouts.
+- generate_layout.py + router.py - place and autoroute the board.
+- render_preview.py - renders layout_preview.png from the committed
+  control-board.kicad_pcb without rerouting.
 
 ## Board rules (set these in Pcbnew)
 
@@ -62,13 +73,19 @@ VOUT and ties to pin 2 on the board.
 
 ## Open items
 
-- Catch diode D2 (B340A-class, 40 V 3 A SMB) was missing from the original
-  scaffold and is now in the netlist: anode to GND, cathode to the PH/SW
-  node. Non-negotiable for a non-synchronous buck.
+- The autorouter leaves 18 of 71 route legs open (blocked pads on the ICs and
+  unreachable goals). Run `python3 pcb/generate_layout.py` to print each leg
+  with its reason, and close them by hand in KiCad before sending the board
+  to fab.
+
+## Settled (Dec 17)
+
+- Catch diode D2 (B340A-class, 40 V 3 A SMB) is in the netlist: anode to GND,
+  cathode to the PH/SW node. Non-negotiable for a non-synchronous buck.
 - FB divider solved with the datasheet 5 V example: R2 = 10.0k top, R3 =
   3.24k bottom, VOUT = 4.99 V.
-- U2 IPROPI current sense is unconnected; wire it to an ADC for drive-current
-  telemetry if wanted.
+- U2 IPROPI current sense runs through 2.4k R19/R20 into IO1/IO2 ADC (see
+  Pinout notes above).
 
 Regenerate the schematic with `python3 pcb/generate_schematic.py` after any
 change to the nets in generate_netlist.py; it renders schematic_preview.png.
