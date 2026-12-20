@@ -1,43 +1,63 @@
 # Sizing
 
-Computed with [tools/spinner_sizing.py](../../tools/spinner_sizing.py). A saw
-blade sits near the solid-disc bound; real stored energy lands in the range
-below, closer to the high end because the rim and teeth carry most of the
-mass.
+Weapon numbers come from the CAD model ([cad/out/report.md](../../cad/out/report.md)):
+mass and inertia are computed from the solids, not estimated. Check them with
+[tools/spinner_sizing.py](../../tools/spinner_sizing.py):
 
-## Weapon candidates
+```bash
+python3 tools/spinner_sizing.py --mass-g 203 --radius-mm 50 --rpm 11177 --inertia-kgmm2 295
+```
 
-| Blade | RPM | Tip speed | Stored energy |
-| --- | --- | --- | --- |
-| 80 mm / 30 g | 25,000 | 105 m/s (234 mph) | 82 to 164 J |
-| 80 mm / 30 g | 20,000 | 84 m/s (187 mph) | 53 to 105 J |
-| 100 mm / 45 g | 18,000 | 94 m/s (211 mph) | 100 to 200 J |
-| 100 mm / 45 g | 15,000 | 79 m/s (176 mph) | 69 to 139 J |
+## Weapon
 
-**Pick: 85 mm blade, ECO II 2306 2400KV on 4S, throttle capped near 25,000
-RPM.** That is 82 to 164 J and a 234 mph tip, strong beetleweight territory
-with margin under the 45 A ESC. Spin-up from rest takes roughly 137 W average
-(about 10 A at 13.5 V); impact spikes are what the ESC and the 4S 70C pack
-must eat, and the cap is set on the bench, not on paper.
+Vertical disk: AR500, 3/16 in (4.76 mm), 100 mm OD, two teeth, kidney windows
+inside the bolt circle. Belt drive from a BrotherHobby Avenger 2810 1180 KV
+outrunner. HTD 3M, 9 mm wide, 24T on the motor and 30T on the hub, a 1.25:1
+reduction. The motor sits behind the disk, away from the impact face.
 
-The 100 mm option trades speed for reach and is the first upgrade if the
-80/85 mm bite feels weak at testing.
+| Quantity | Value |
+| --- | --- |
+| Disk mass | 203 g |
+| Spinning inertia (disk + hub + pulley) | 295 kg mm² |
+| Motor speed, loaded (1180 KV × 14.8 V × 0.80 to 0.85) | 13,970 to 14,840 rpm |
+| Disk speed | 11,180 to 11,880 rpm |
+| Tip speed | 59 to 62 m/s (131 to 139 mph) |
+| Stored energy | **202 to 228 J** |
+
+That is above the old 85 mm saw blade's 82 to 164 J estimate, and it is in
+a solid steel disk that cannot shed carbide teeth. The disk dropped from
+1/4 in to 3/16 in to keep the mass margin. If the teeth bend in testing,
+the first fix is the 1/4 in disk (+67 g), and that weight has to come out
+somewhere else first.
+
+Spin-up, rough: the motor's torque constant is 60 / (2π × 1180) =
+8.1 mN·m/A. At a 40 A ESC current limit that is 0.32 N·m, or 0.41 N·m at the
+disk. Full speed then takes about 1 s at constant torque. Allow 1.5 to 2.5 s
+once back-EMF tapers the current. Set the current limit on the bench.
 
 ## Drive
 
-40 mm wheels on the BotKits 22 mm planetary gearmotor: 730 rpm no-load at
-12 V is about 1.5 m/s (3.4 mph); on 4S with the firmware duty cap near 75
-percent, about 1.6 m/s. Push: 0.265 N-m stall torque per motor is about 13 N
-at the wheel, roughly 26 N total, around 2x weight. Enough to recover angles
-in a hit-and-run fight, not to grind pushes.
+2× BotKits RP-GM-22-12V780 (730 rpm no-load, 0.265 N·m stall, 4.9 A stall
+at 12 V). They drive 50.8 mm TPU tyres directly. The firmware caps the average
+motor voltage at 12.6 V on the 4S pack (duty = 12.6 / V_bat).
 
-Push target: at least 25 N total, which needs grip (TPU tires) and a rear
-weight bias near 55/45, not more motor.
+| Quantity | Value |
+| --- | --- |
+| No-load speed at 12.6 V | 2.0 m/s (4.5 mph) |
+| Stall force at the tyres, both motors | 22 N |
+| Normal force on the tyres (57 % of 1.31 kg) | 7.3 N |
+| Traction limit at μ ≈ 1 | about 7 N |
+
+Pushing is **traction-limited, not torque-limited**: the motors can spin
+the tyres under load. So the drive is tuned for speed and control, not for
+pushing matches. More torque would not help, and more weight on the tyres
+costs margin. The DRV8262 regulates current at 6.43 A per bridge and
+its over-current protection sits at 8 A minimum, both above the 4.9 A stall
+current, so a stalled motor keeps full torque (TI SLVSFV5C).
 
 ## Weapon actuation decision
 
-v3 runs a **fixed-shaft vertical spinner**. The actuated hammer arm
-(SawBlaze-style hammer-saw) is the v4 upgrade path: it adds a second actuation
-system, roughly 80 to 120 g, and a new failure surface, and the first two
-losses were not caused by lacking it. Solve survivability first, add the arm
-to a proven chassis.
+v3 runs a fixed-shaft vertical spinner. The actuated hammer arm
+(hammer-saw style) stays on the v4 list. It adds a second actuation system,
+roughly 80 to 120 g, and a new failure surface, and the 52 g margin has no
+room for it.

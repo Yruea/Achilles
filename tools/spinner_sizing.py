@@ -18,6 +18,8 @@ def main():
     ap.add_argument("--mass-g", type=float, default=300, help="drum mass in grams")
     ap.add_argument("--radius-mm", type=float, default=40, help="outer radius in mm")
     ap.add_argument("--rpm", type=float, default=12000, help="weapon speed in RPM")
+    ap.add_argument("--inertia-kgmm2", type=float, default=None,
+                    help="exact moment of inertia (e.g. from the CAD report); replaces the bounds")
     args = ap.parse_args()
 
     m = args.mass_g / 1000.0
@@ -36,7 +38,10 @@ def main():
     print(f"Speed               {args.rpm:8.0f} RPM  ({w:8.1f} rad/s)")
     print(f"Tip speed           {tip:8.1f} m/s  ({tip_mph:6.1f} mph)")
     print(f"Stored energy       {e_solid:8.0f} to {e_ring:.0f} J  (solid cylinder to thin ring)")
-    print(f"Energy density      {e_solid / args.mass_g * 1000:8.2f} to {e_ring / args.mass_g * 1000:.2f} J per gram of drum")
+    print(f"Energy density      {e_solid / args.mass_g * 1000:8.2f} to {e_ring / args.mass_g * 1000:.2f} J per kg of weapon")
+    if args.inertia_kgmm2 is not None:
+        e = 0.5 * args.inertia_kgmm2 * 1e-6 * w * w
+        print(f"Stored energy (I)   {e:8.0f} J  (I = {args.inertia_kgmm2:.0f} kg mm^2)")
 
 if __name__ == "__main__":
     main()

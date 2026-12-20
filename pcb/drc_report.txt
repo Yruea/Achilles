@@ -1,0 +1,10 @@
+DRC: pcb/control-board.kicad_pcb (pcbnew.WriteDRCReport, all track errors)
+errors: 0, warnings: 1 (ignored: lib_footprint_issues)
+
+Expected: U1 'does not match copy in library' - build_board.py trims the
+module's silkscreen where the antenna end hangs past the board edge.
+
+[lib_footprint_mismatch]: Footprint 'ESP32-S3-WROOM-1' does not match copy in library 'RF_Module'.
+    Local override; Severity: warning
+    @(153.2500 mm, 122.5000 mm): Footprint U1
+
