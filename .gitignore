@@ -1,1 +1,10 @@
 __pycache__/
+firmware/test/host/test_core
+firmware/.pio/
+pcb/build/
+pcb/*.kicad_prl
+pcb/fp-info-cache
+pcb/freerouting*.jar
+__pycache__/
+pcb/placement_check.png
+firmware/build/

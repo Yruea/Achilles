@@ -1,91 +1,52 @@
-"""Photoreal-ish renders of the Achilles v3 assembly from its STEP file.
+"""Photoreal-ish renders of the Achilles v3 assembly, straight from the
+parametric model in cad/achilles_model.py (each part keeps its material).
 
 Custom z-buffer rasterizer: per-pixel Phong shading, three-light studio setup,
 soft projected ground shadow, 2x supersampling. No OpenGL needed.
-Usage: python3 tools/render_model.py still|turntable|all
+Usage: python3 tools/render_model.py preview|stills|turntable|all
 """
 import math, os, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STEP = os.path.join(HERE, "cad", "out", "achilles_v3_rev0-4.step")
 OUT = os.path.join(HERE, "media", "cad")
 
 # ---------------------------------------------------------------- materials
 MATS = {
-    # name: (r,g,b, spec_strength, shininess, is_mirror)
-    "uhmw":      (0.95, 0.94, 0.92, 0.35, 40),
-    "ar500":     (0.27, 0.29, 0.33, 0.60, 80),
-    "alu":       (0.68, 0.70, 0.73, 0.75, 90),
-    "steel":     (0.55, 0.57, 0.61, 0.85, 130),
-    "mot_dark":  (0.13, 0.13, 0.14, 0.40, 50),
-    "mot_body":  (0.45, 0.46, 0.48, 0.65, 80),
-    "rubber":    (0.09, 0.09, 0.10, 0.10, 14),
-    "graphite":  (0.16, 0.17, 0.18, 0.35, 40),
-    "pcb":       (0.05, 0.24, 0.13, 0.25, 30),
-    "brass":     (0.65, 0.50, 0.22, 0.70, 90),
+    # name: (r, g, b, spec_strength, shininess)
+    "alu":          (0.70, 0.72, 0.75, 0.70, 80),
+    "alu_dark":     (0.30, 0.32, 0.36, 0.60, 70),
+    "ti":           (0.52, 0.53, 0.56, 0.55, 60),
+    "ar500_dark":   (0.20, 0.21, 0.23, 0.80, 110),
+    "ar500":        (0.27, 0.29, 0.33, 0.60, 80),
+    "uhmw":         (0.93, 0.92, 0.88, 0.30, 30),
+    "steel":        (0.62, 0.64, 0.67, 0.85, 130),
+    "brass":        (0.70, 0.55, 0.25, 0.70, 90),
+    "motor":        (0.10, 0.10, 0.11, 0.45, 50),
+    "motor_silver": (0.60, 0.61, 0.63, 0.75, 90),
+    "rubber":       (0.07, 0.07, 0.08, 0.10, 14),
+    "nylon":        (0.85, 0.40, 0.08, 0.30, 30),
+    "tpu_print":    (0.85, 0.40, 0.08, 0.20, 20),
+    "battery":      (0.12, 0.30, 0.55, 0.35, 40),
+    "pcb":          (0.05, 0.30, 0.15, 0.30, 30),
+    "chip":         (0.08, 0.08, 0.09, 0.35, 40),
 }
 
-def classify(c, size):
-    """Map a solid (centroid, bbox size) to a material name. Order matters."""
-    x, y, z = c
-    sx, sy, sz = size
-    if max(sx, sy, sz) < 7 and min(sx, sy, sz) < 2:    # blade teeth
-        return "steel"
-    if sz < 2.5 and sx < 8 and sy < 8:                 # shaft collars
-        return "steel"
-    if sy < 2.5 and abs(y - (-92)) < 1:                # blade disc / teeth plane
-        return "steel" if sx > 20 else "steel"
-    if sx > 80 and sy < 3 and abs(y + 92) < 2:         # blade disc
-        return "steel"
-    if abs(y + 92) < 0.5 and sx < 20 and sz < 5:       # hub/shaft bits
-        return "steel"
-    if abs(y + 92) < 2 and z > 60 and sx > 80:          # blade shroud (UHMW)
-        return "uhmw"
-    if abs(y + 90) < 3 and sx > 100 and sz < 50:        # AR500 wedge
-        return "ar500"
-    if sx > 140:                                       # deck / rear wall
-        return "uhmw"
-    if abs(sx - 9.5) < 0.5 and abs(sy - 130) < 1:      # side rails
-        return "uhmw"
-    if abs(y + 96) < 3 and sx > 100:                   # wedge
-        return "ar500"
-    if abs(y + 92) < 2 and sy < 20 and sx < 120:       # shroud + posts
-        return "uhmw" if sz > 30 and sx < 12 else "uhmw"
-    if abs(y + 92) < 1 and sz < 12 and sx > 90:        # shroud
-        return "uhmw"
-    if abs(y + 89) < 2 and sx < 40:                    # weapon motor stack
-        return "mot_dark" if sz > 3 else "steel"
-    if abs(y + 74) < 1.5 and sz > 40:                  # motor mount plate
-        return "alu"
-    if abs(y - 52) < 2 and sx < 70 and sz < 30:        # gearmotor bodies
-        return "mot_body" if sy < 23 else "mot_dark"
-    if abs(y - 88) < 2 and sx > 11:                    # wheels
-        return "rubber"
-    if abs(y - 18) < 2 and sx > 60:                    # battery
-        return "graphite"
-    if abs(y + 12) < 2 and sz < 3:                     # PCB
-        return "pcb"
-    if sz > 30 and sx < 12:                            # standoffs/posts
-        return "alu"
-    return "alu"
-
 # ---------------------------------------------------------------- meshes
-def load_meshes(path, tol=0.15):
-    from build123d import import_step
-    shape = import_step(path)
+def load_meshes(tol=0.15, hide=("lid",)):
+    sys.path.insert(0, os.path.join(HERE, "cad"))
+    import achilles_model as M
     meshes = []
-    for s in shape.solids():
-        verts, tris = s.tessellate(tol)
-        v = np.array([(p.X, p.Y, p.Z) for p in verts], dtype=np.float64)
-        t = np.array(tris, dtype=np.int64)
-        meshes.append((v, t))
+    for p in M.build_parts():
+        if p.name in hide:
+            continue
+        for s in p.shape.solids():
+            verts, tris = s.tessellate(tol, 0.3)
+            v = np.array([(q.X, q.Y, q.Z) for q in verts], dtype=np.float64)
+            t = np.array(tris, dtype=np.int64)
+            if len(t):
+                meshes.append((v, t, p.material))
     return meshes
-
-def solid_meta(v, t):
-    c = v.mean(axis=0)
-    size = v.max(axis=0) - v.min(axis=0)
-    return c, size
 
 # ---------------------------------------------------------------- rasterizer
 def unit(a):
@@ -105,7 +66,7 @@ def vertex_normals(v, t):
 def render(meshes, yaw, pitch, dist, W, H, ss=2, fov=35.0,
            bg_top=(0.055, 0.055, 0.065), bg_bot=(0.12, 0.12, 0.135)):
     Ws, Hs = W * ss, H * ss
-    all_v = np.vstack([v for v, t in meshes])
+    all_v = np.vstack([v for v, t, _ in meshes])
     lo, hi = all_v.min(axis=0), all_v.max(axis=0)
     target = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2,
                        lo[2] + (hi[2] - lo[2]) * 0.42])
@@ -131,9 +92,8 @@ def render(meshes, yaw, pitch, dist, W, H, ss=2, fov=35.0,
 
     img = np.zeros((Hs, Ws, 3))
     zbuf = np.full((Hs, Ws), np.inf)
-    for v, t in meshes:
-        c, size = solid_meta(v, t)
-        mat = MATS[classify(c, size)]
+    for v, t, mname in meshes:
+        mat = MATS[mname]
         alb = np.array(mat[:3]); ks, shin = mat[3], mat[4]
         fn, vn = vertex_normals(v, t)
         P = project(v)
@@ -194,7 +154,7 @@ def render(meshes, yaw, pitch, dist, W, H, ss=2, fov=35.0,
     ground = lo[2] + 0.05
     dirv = -l1
     sh_mask = np.zeros((Hs // 2, Ws // 2), bool)
-    for v, t in meshes:
+    for v, t, _ in meshes:
         if v[:, 2].min() > ground + 15:                # contact shadow only
             continue
         hh = v[:, 2] - ground
@@ -220,7 +180,7 @@ def render(meshes, yaw, pitch, dist, W, H, ss=2, fov=35.0,
                 continue
             gx, gyy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
             w0 = ((by - cy) * (gx - cx) + (cx - bx) * (gyy - cy)) / den
-            w1 = ((cy - ay) * (gx - cx) + (ax - cy) * (gyy - cy)) / den
+            w1 = ((cy - ay) * (gx - cx) + (ax - cx) * (gyy - cy)) / den
             sh_mask[y0:y1 + 1, x0:x1 + 1] |= (w0 >= 0) & (w1 >= 0) & (1 - w0 - w1 >= 0)
     from PIL import Image, ImageFilter
     simg = Image.fromarray((sh_mask * 255).astype(np.uint8)).filter(
@@ -238,29 +198,39 @@ def render(meshes, yaw, pitch, dist, W, H, ss=2, fov=35.0,
     out = np.clip(out, 0, 1) ** (1.0 / 1.25)
     return (out * 255).astype(np.uint8)
 
+# name: (pitch, yaw, distance, parts hidden). +Y is the weapon end.
 VIEWS = {
-    "iso": (35, -125, 430),
-    "front_wedge": (12, -165, 400),
-    "side_blade": (10, -75, 400),
-    "top": (86, -90, 430),
+    "iso":        (28, 52, 470, ()),
+    "iso_open":   (40, 52, 470, ("lid",)),
+    "rear_open":  (38, -128, 470, ("lid",)),
+    "front":      (8, 90, 450, ()),
+    "side":       (6, 180, 450, ()),
+    "top_open":   (88, -90, 470, ("lid",)),
 }
+sys.path.insert(0, os.path.join(HERE, "cad"))
+from achilles_model import REV
+PREFIX = "v3_rev" + REV.replace(".", "")   # rev 1.0 -> v3_rev10_<view>.png
 
-def stills(tol=0.12, W=1400, H=1050):
-    meshes = load_meshes(STEP, tol)
-    for name, (pitch, yaw, dist) in VIEWS.items():
-        a = render(meshes, yaw, pitch, dist, W, H, ss=2)
-        path = os.path.join(OUT, f"v3_rev04_{name}.png")
-        from PIL import Image
+def stills(tol=0.12, W=1400, H=1050, ss=2, only=None):
+    from PIL import Image
+    cache = {}
+    for name, (pitch, yaw, dist, hide) in VIEWS.items():
+        if only and name not in only:
+            continue
+        if hide not in cache:
+            cache[hide] = load_meshes(tol, hide)
+        a = render(cache[hide], yaw, pitch, dist, W, H, ss=ss)
+        path = os.path.join(OUT, f"{PREFIX}_{name}.png")
         Image.fromarray(a).save(path)
         print("wrote", path)
 
-def turntable(frames=44, W=560, H=420, tol=0.25):
+def turntable(frames=48, W=560, H=420, tol=0.25):
     from PIL import Image
-    meshes = load_meshes(STEP, tol)
+    meshes = load_meshes(tol, ())
     imgs = []
     for i in range(frames):
-        yaw = -125 + 360.0 * i / frames
-        a = render(meshes, yaw, 22, 430, W, H, ss=1)
+        yaw = 52 + 360.0 * i / frames
+        a = render(meshes, yaw, 24, 480, W, H, ss=1)
         imgs.append(Image.fromarray(a))
         if i % 8 == 0:
             print("frame", i)
@@ -270,6 +240,10 @@ def turntable(frames=44, W=560, H=420, tol=0.25):
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if mode == "preview":           # quick low-res check of every view
+        OUT = os.path.join(HERE, "cad", "out", "preview")
+        os.makedirs(OUT, exist_ok=True)
+        stills(tol=0.3, W=700, H=525, ss=1)
     if mode in ("stills", "all"):
         stills()
     if mode in ("turntable", "all"):

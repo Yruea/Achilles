@@ -15,7 +15,7 @@ spec.loader.exec_module(gennet)
 COMPONENTS, NETS = gennet.COMPONENTS, gennet.NETS
 u = lambda: str(uuid.uuid4())
 
-POWER = {"GND", "3V3", "5V", "VBAT+"}
+POWER = {"GND", "3V3", "5V", "VBAT+", "VBAT"}
 
 def layout(part, pins):
     """Return [(num, name, ex, ey, ang)] symbol-local pin geometry."""
@@ -45,17 +45,26 @@ def layout(part, pins):
             out.append((num, name, w2 + 2.54, y, 180))
     return out, w2, h2
 
+# placement on an A2 sheet: passives in a grid, ICs in a column sized to
+# their symbol heights, connectors in the last column
 PLACE = {}
-cols = [25.4, 50.8, 76.2, 101.6]
-smalls = [r for r in COMPONENTS if r[0] in "CLDR" or r in ("LED1", "D1")]
-for i, ref in enumerate(sorted(smalls)):
-    PLACE[ref] = (cols[i // 10], 30.48 + (i % 10) * 10.16)
-ics = [r for r in COMPONENTS if r[0] == "U"]
-for i, ref in enumerate(ics):
-    PLACE[ref] = (127.0, [48.26, 85.09, 116.84, 137.16, 157.48][i])
-conns = [r for r in COMPONENTS if r[0] in "JMS" or r == "SW1"]
-for i, ref in enumerate(conns):
-    PLACE[ref] = (182.88, 30.48 + i * 17.78)
+smalls = sorted([r for r in COMPONENTS if r[0] in "CLDR" or r.startswith("LED")],
+                key=lambda r: (r.rstrip("0123456789"), int("".join(c for c in r if c.isdigit()) or 0)))
+for i, ref in enumerate(smalls):
+    PLACE[ref] = (25.4 + (i // 12) * 25.4, 30.48 + (i % 12) * 15.24)
+x_ic = 25.4 + (len(smalls) // 12 + 1) * 25.4 + 30.48
+y = 25.4
+for ref in [r for r in COMPONENTS if r[0] == "U"]:
+    _, w2, h2 = layout(COMPONENTS[ref][2], COMPONENTS[ref][3])
+    if y + 2 * h2 > 380:
+        x_ic += 76.2
+        y = 25.4
+    PLACE[ref] = (x_ic, y + h2 + 5.08)
+    y += 2 * h2 + 20.32
+x_conn = x_ic + 81.28
+for i, ref in enumerate([r for r in COMPONENTS if r[0] in "JM"]):
+    PLACE[ref] = (x_conn, 30.48 + i * 22.86)
+PLACE = {k: (round(v[0] / 2.54) * 2.54, round(v[1] / 2.54) * 2.54) for k, v in PLACE.items()}
 
 symbols, instances, labels, ncs = [], [], [], []
 used = {}
@@ -109,7 +118,7 @@ for ref, (value, lib, part, pins) in COMPONENTS.items():
         ' (effects (font (size 1.27 1.27))))\n'
         f'    (property "Value" "{value}" (at {X:.2f} {Y + h2 + 3.81:.2f} 0)'
         ' (effects (font (size 1.27 1.27))))\n'
-        f'    (property "Footprint" "" (at {X:.2f} {Y:.2f} 0)'
+        f'    (property "Footprint" "{gennet.FOOTPRINTS[ref]}" (at {X:.2f} {Y:.2f} 0)'
         ' (effects (font (size 1.27 1.27)) hide))\n'
         f'    (property "Datasheet" "~" (at {X:.2f} {Y:.2f} 0)'
         ' (effects (font (size 1.27 1.27)) hide))\n' +
@@ -120,8 +129,8 @@ for ref, (value, lib, part, pins) in COMPONENTS.items():
 doc = [
     '(kicad_sch (version 20231120) (generator "fo") (generator_version "8.0")',
     f'  (uuid "{u()}")',
-    '  (paper "A4")',
-    '  (title_block (title "Achilles v3 control board") (date "2026-12-17"))',
+    '  (paper "A2")',
+    '  (title_block (title "Achilles v3 control board") (date "2026-12-19") (rev "B"))',
     '  (lib_symbols',
     "\n".join(symbols),
     '  )',
@@ -143,7 +152,7 @@ assert depth == 0, depth
 n_labels = sum(1 for ln in text.splitlines() if ln.startswith("  (label "))
 n_nc = sum(1 for ln in text.splitlines() if ln.startswith("  (no_connect "))
 assert n_labels == len(used), (n_labels, len(used))
-assert n_nc == 6, n_nc  # 5 listed NCs + TPS5430 ENA (floats high internally)
+assert n_nc == len(gennet.NC), (n_nc, len(gennet.NC))  # TPS5430 ENA floats high internally
 open(os.path.join(HERE, "control-board.kicad_sch"), "w").write(text)
 print(f"wrote control-board.kicad_sch: {len(COMPONENTS)} symbols, {n_labels} net labels, {n_nc} no-connects, sexp balanced")
 
@@ -151,7 +160,7 @@ print(f"wrote control-board.kicad_sch: {len(COMPONENTS)} symbols, {n_labels} net
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-fig, ax = plt.subplots(figsize=(16, 20))
+fig, ax = plt.subplots(figsize=(20, 22))
 for ref, (value, lib, part, pins) in COMPONENTS.items():
     fp = gennet.FOOTPRINTS.get(ref, "")
     geo, w2, h2 = layout(part, pins)
@@ -162,8 +171,9 @@ for ref, (value, lib, part, pins) in COMPONENTS.items():
     ax.text(X, -(Y + h2 + 2.5), part[:22], ha="center", fontsize=5.5)
     for num, name, ex, ey, ang in geo:
         sx, sy = X + ex, Y - ey
-        bx = X + (0 if ang in (90, 270) else (w2 if ang == 180 else -w2))
-        by = Y + (0 if ang in (0, 180) else (h2 if ang == 90 else -h2))
+        # the pin runs 2.54 mm from its connection point into the body
+        bx = sx + {0: 2.54, 180: -2.54}.get(ang, 0.0)
+        by = sy + {270: 2.54, 90: -2.54}.get(ang, 0.0)
         ax.plot([bx, sx], [-by, -sy], "k-", lw=0.8)
         net = used.get((ref, num))
         color = "red" if net and net[0] in POWER else "#0055aa"
@@ -175,7 +185,8 @@ for ref, (value, lib, part, pins) in COMPONENTS.items():
                 fontsize=4.2, color=color, rotation=0,
                 ha="right" if dx < 0 else ("left" if dx > 0 else "center"),
                 va="bottom" if dy > 0 else ("top" if dy < 0 else "center"))
-ax.set_xlim(0, 210); ax.set_ylim(-290, -10); ax.set_aspect("equal"); ax.axis("off")
+xs = [v[0] for v in PLACE.values()]; ys = [v[1] for v in PLACE.values()]
+ax.set_xlim(min(xs) - 40, max(xs) + 30); ax.set_ylim(-(max(ys) + 30), -(min(ys) - 20)); ax.set_aspect("equal"); ax.axis("off")
 plt.tight_layout()
 plt.savefig(os.path.join(HERE, "schematic_preview.png"), dpi=110)
 print("wrote schematic_preview.png")

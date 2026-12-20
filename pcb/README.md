@@ -1,91 +1,109 @@
-# Control board · Achilles v3
+# Control board · Achilles v3, rev B
 
-The schematic is drawn, footprints are assigned (JLCPCB-checked), and the
-board is placed and autorouted: 53 of 71 route legs closed, 18 left for a
-manual pass in KiCad before fab. `pcb/layout_preview.png` renders the
-committed board.
+![layout](layout_preview.png)
 
-## Files
+![copper layers](layers.png)
 
-- control-board.kicad_sch - the schematic, machine-drawn from the netlist
-  (labels-on-pins style: every pin carries its net name as a label, so the
-  connectivity matches control-board.net exactly with no wires to draw).
-  Footprints are assigned; run ERC before any edit.
-- control-board.net - the same connectivity as a netlist, for File > Import
-  Netlist in Pcbnew. net_table.md is the human-readable version.
-- control-board.kicad_pro - project file (KiCad fills defaults).
-- control-board.kicad_pcb - the placed and routed board, written by
-  generate_layout.py.
-- generate_schematic.py - writes the schematic and schematic_preview.png from
-  the netlist.
-- generate_netlist.py - the generator; the NETS table is the single source of
-  truth. Edit it and rerun `python3 pcb/generate_netlist.py` to change
-  connectivity.
-- check_placement.py - verifies clearances, mounting holes and keepouts.
-- generate_layout.py + router.py - place and autoroute the board.
-- render_preview.py - renders layout_preview.png from the committed
-  control-board.kicad_pcb without rerouting.
+60 × 45 mm, 4 layers, every footprint from the official KiCad libraries.
+Autorouted, and the KiCad DRC shows **0 errors and 0 unconnected items**
+([drc_report.txt](drc_report.txt)). Gerbers, drill and pick-and-place are in
+[fab/](fab/).
 
-## Board rules (set these in Pcbnew)
+## Pipeline
 
-- Outline 60 x 45 mm, 2-layer, 2 oz copper.
-- Mounting: 4x M2.5 on a 54 x 39 mm corner grid, matching the deck holes in
-  cad/.
-- Power: VBAT and GND as pours, 8 mm minimum where the weapon ESC branch runs;
-  motor nets at least 4 mm; signals 0.25 mm trace, 0.3 mm clearance.
-- Star ground: one logic GND pour tied to the power GND pour at a single point
-  near the buck regulator.
-- The XT30-to-J4 weapon ESC path stays as wide as the board allows.
+`generate_netlist.py` is the single source of truth: COMPONENTS, NETS,
+FOOTPRINTS and part numbers. Everything else is generated from it.
 
-## Safety wiring already in the net
+```bash
+python3 pcb/generate_netlist.py      # validate, write control-board.net, net_table.md, bom.csv
+python3 pcb/generate_schematic.py    # control-board.kicad_sch + schematic_preview.png
+python3 pcb/check_schematic.py       # re-derive nets from the schematic, compare with NETS
+python3 pcb/check_pins.py            # IC pins vs KiCad library, pads vs footprints, firmware GPIOs vs nets
+/usr/bin/python3 pcb/build_board.py  # place, pour, autoroute, DRC, fab outputs (KiCad 7 pcbnew)
+/usr/bin/python3 pcb/build_board.py --place   # placement + fan-out only, no routing
+```
 
-10k pull-downs on every H-bridge input, nSLEEP, and the weapon signal line
-(R12 to R17): a crashed or browning-out MCU leaves everything off.
+`build_board.py` needs KiCad 7 (its `pcbnew` Python module), Java 17+, and
+[Freerouting 2.1.0](https://github.com/freerouting/freerouting/releases/tag/v2.1.0).
+Put the jar next to the script or set `FREEROUTING_JAR`. It runs these steps:
 
-## Pinout notes (verified Dec 17)
+1. Loads the footprints by library name and places them from `PLACE`
+   (board mm, origin at the forward-left corner, y toward the rear).
+2. Lays the power copper by hand: motor pours on F.Cu (1.77 mm at the pin row, 3.0 mm at the pads) from the paralleled
+   DRV8262 outputs to the solder pads, VM stubs to vias, and PGND/GND pins
+   tied into the exposed pad.
+3. Adds planes on In1.Cu (GND) and In2.Cu (VBAT). It then fans out every SMD
+   pad on those nets with a short stub and a via to its plane, because
+   Freerouting 2.1 cannot connect to KiCad planes itself.
+4. Exports the DSN and removes the plane and motor nets from it, so
+   Freerouting only routes signals and 5V/3V3/SW. Routes in rounds until
+   KiCad counts zero unconnected items. One round sometimes drops a
+   connection from its session file, so later rounds start from the earlier
+   copper and close the rest. Freerouting is not deterministic: if three
+   rounds end on the same count, the script rips up all router copper and
+   routes from scratch. It gives up after 12 rounds.
+5. Prunes router leftovers (dangling ends, sub-10 µm segments, segments lying
+   on top of another of the same net). Each removal is kept only if KiCad's
+   unconnected count stays the same, so pruning cannot open a net. Then it pours GND on both outer layers, fills zones and runs
+   the DRC. Writes gerbers, drill files and a JLCPCB-format CPL. It exits
+   non-zero on any DRC error.
 
-Footprint assignment and JLCPCB availability pass: see pcb/footprints.md.
+kicad-cli 7 has no `pcb drc` command, so the DRC runs through
+`pcbnew.WriteDRCReport`, the same engine. Library-lookup warnings are left
+out of the report because they depend on the local install.
 
-Pin numbers were checked against the source datasheets: Espressif
-ESP32-S3-WROOM-1, TI DRV8262 (SLVSFV5C), TI TPS5430 (SLVS632L), TI TS5A3160
-(SCDS216E). AMS1117-3.3 is the standard SOT-223 pinout; its tab (pin 4) is
-VOUT and ties to pin 2 on the board.
+## Board rules
 
-- DRV8262, DDW package, dual-H-bridge mode. Parallel pins tie on the PCB:
-  VM 2+11+12+21, GND 22+23, PGND12 3+10, PGND34 13+20, OUT1 4+5+6,
-  OUT2 7+8+9, OUT3 17+18+19, OUT4 14+15+16. Only the primary pin of each is
-  in the netlist.
-- DRV8262 config pins, settled against section 6.4 and the figure 7-2
-  single-H-bridge reference: MODE2 to DVDD selects the PWM (IN/IN)
-  interface, OCPM to GND selects auto-retry, DECAY to GND selects slow
-  decay, and TOFF to DVDD selects the 16 us off-time. VREF ties to 3V3.
-- TPS5430 ENA floats high internally; leave unconnected, never pull it down
-  with a resistor.
-- ESP32-S3-WROOM-1 does not break out IO19/IO20 as GPIO (pins 13/14 are USB
-  D-/D+, left NC for a possible USB connector). The arm switch moved to IO12
-  (pin 20) and the status LED to IO14 (pin 22). IO0 (pin 27) is a spare and a
-  boot strap. nFAULT has a 10k pull-up (R18); wire it to an MCU input if
-  wanted. J5 is the UART/flash header.
-- IPROPI current sense: 2.4k sense resistors with VREF at 3V3 put the
-  regulation threshold at about 6.5 A per bridge, safely above the 4.9 A
-  gearbox stall, so current regulation never chops. R19/R20 sense voltages
-  also feed the IO1/IO2 ADC.
+| | |
+| --- | --- |
+| Stack | 4 layers, 1.6 mm: F.Cu signals + motor pours + GND pour, In1 GND plane, In2 VBAT plane, B.Cu signals + GND pour |
+| Classes | Default 0.2 mm / 0.15 mm clearance, via 0.6/0.3. Supply (5V, 3V3) 0.4 mm, via 0.6/0.3. Power (SW, VBAT, GND) 0.6 mm, via 0.8/0.4. Motor pours 1.77 to 3.0 mm, 0.2 mm clearance. Exposed pads of U1, U2 and U3 connect solid (no thermal relief) to every GND zone |
+| Fab limits | JLCPCB 4-layer standard: 0.15 mm track and space, 0.2 mm drill (the footprints' thermal vias), 0.3 mm copper to edge |
+| Mounting | 4× M2.5 non-plated on a 54 × 39 mm grid, matching `PCB_HOLES` in cad/achilles_model.py |
+| ESP32 antenna | hangs 6.3 mm past the right edge, so the module's keep-out zone sits off the board |
 
-## Open items
+## Circuit notes (rev B)
 
-- The autorouter leaves 18 of 71 route legs open (blocked pads on the ICs and
-  unreachable goals). Run `python3 pcb/generate_layout.py` to print each leg
-  with its reason, and close them by hand in KiCad before sending the board
-  to fab.
+- **DRV8262** (DDW, dual H-bridge). MODE1 to GND and MODE2 to DVDD select
+  dual-bridge PWM. DECAY goes to GND. OCPM to DVDD sets auto-retry, so a
+  stall does not latch the drive off. VREF is 3.0 V from a 10k / 100k
+  divider, under the 3.3 V maximum. IPROPI is 2.2 kΩ, which sets current
+  regulation (ITRIP) at 6.43 A per bridge, above the 4.9 A stall. TOFF to
+  DVDD gives a 16 µs off-time. VM has two 0.01 µF X7R bypass caps plus 2 ×
+  10 µF bulk, as SLVSFV5C Table 4-1 asks. Pins 32 and 36 are RSVD and stay
+  unconnected. The board ties the paralleled pins:
+  VM 2+11+12+21, OUT 4-6 / 7-9 / 14-16 / 17-19, and PGND and GND into the
+  exposed pad.
+- **TPS5430**: 15 µH plus a 220 µF polymer output cap (datasheet 5 V
+  design), B340A catch diode, 10.0k / 3.24k feedback for 4.99 V. ENA floats
+  (internal pull-up).
+- **AP2112K-3.3** LDO for the ESP32, enable tied to 5 V.
+- **74LVC1G08**: weapon PWM AND the physical arm toggle. Pull-downs on both
+  inputs and on the output side.
+- **Pull-downs**: 10k on nSLEEP, IN1 to IN4 and the weapon signal.
+- **Sense**: VBAT through 56k / 10k to IO8 (ADC1_CH7; IO21 has no ADC).
+  IPROPI to IO9/IO10 (ADC1).
+- **Connectors**: battery and motors solder straight to pads. RX, weapon
+  signal, arm toggle and flash use side-entry JST-GH, because the lid is
+  5 mm above the board.
 
-## Settled (Dec 17)
+## Before ordering
 
-- Catch diode D2 (B340A-class, 40 V 3 A SMB) is in the netlist: anode to GND,
-  cathode to the PH/SW node. Non-negotiable for a non-synchronous buck.
-- FB divider solved with the datasheet 5 V example: R2 = 10.0k top, R3 =
-  3.24k bottom, VOUT = 4.99 V.
-- U2 IPROPI current sense runs through 2.4k R19/R20 into IO1/IO2 ADC (see
-  Pinout notes above).
+The DRV8262 pin table and straps were checked against TI datasheet
+SLVSFV5C (rev C, July 2025). `check_pins.py` holds a transcription of its
+Figure 4-3 (DDW, dual H-bridge) and fails on any difference:
 
-Regenerate the schematic with `python3 pcb/generate_schematic.py` after any
-change to the nets in generate_netlist.py; it renders schematic_preview.png.
+- all 45 pins match, including pin 25 VCC (tied to DVDD, as specified when
+  there is no separate logic supply), pin 27 OCPM, pin 35 TOFF, and RSVD
+  pins 32 and 36 (unconnected)
+- MODE1 low and MODE2 at DVDD select dual H-bridge, PWM interface (Table 6-2)
+- DECAY low is slow decay, the setting for brushed DC motors (Table 6-7)
+- OCPM high is auto-retry after over-current or thermal shutdown (6.10.4)
+- the firmware's `bridge()` follows Table 6-4: 1/0 forward, 0/1 reverse,
+  1/1 brake
+
+The TPS5430 stage uses the values of TI's 5 V application circuit
+(SLVS632L Figure 7-1).
+
+Before ordering, confirm stock on the LCSC part pages ([footprints.md](footprints.md)),
+and the GH header mated height against the 5 mm lid gap.
